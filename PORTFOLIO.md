@@ -1,0 +1,12 @@
+# Phase 18 — Portfolio release
+
+This repository is a reviewed source snapshot, not a production database export. The public website is an interactive local demo; the live Firebase/MuleSoft/Salesforce deployment stays private. Keep all six original routes, logo, Pixel, fonts and CSS. Never enter real complaint data in a public demo. The demo build does not initialize Firebase authentication (`VITE_SF_ENABLE_LIVE=false`).
+
+## CI and delivery
+Create a private empty GitHub repository; initialize Git only inside this separate snapshot, review the complete staged diff, then commit and push. The workflow uses Node 24, installs the locked dependency set, runs the 16 adapter tests, builds the original frontend and uploads `supportflow-portfolio` on main. It does not contact live services or deploy automatically. No deployment credentials are required by CI. Download the artifact from a successful main run. Extract into a fresh directory. `firebase.json`, `dist/index.html` and `commit.txt` should be present. Use a **separate** Firebase project and Hosting site. Authenticate locally with Firebase CLI, check projects, and deploy a preview channel first. After visual and demo checks, deploy the same reviewed files to the intended demo site's live channel. Review usage limits and billing. Never deploy the private live build.
+
+## Reliability tooling
+The included Phase 16A, 16B and 17 tools are the previously supplied versions. They are local-only tools; no data files are included. For Phase 17 mocked tests set `SF_PILOT_FILE` to the repository root's `pilot.py`. Run each phase's unittest discovery separately with the existing Python environment. The SLA candidate is for isolated staging only, and automatic SLA must stay disabled in the working stack. The public build is independent of these tools. For `verify_live.py` supply `--ticket` explicitly; for `security-gateway/smoke.py` set `SF_LEGACY_TEST_TICKET_ID` to a known authorized legacy staging ticket. These probes are not needed for hosting. Never upload local reports or secrets.
+
+## Evidence
+Local read-only API acceptance passed 21/21 checks (authentication, role, ownership, staff access). Local audit found one recorded escalation, two queued jobs and two completed notification events. This is not proof of automatic SLA escalation or actual email delivery. Full browser acceptance, recovery drills, production security and runtime infrastructure are still release gates. A public portfolio link is not a live enterprise deployment.

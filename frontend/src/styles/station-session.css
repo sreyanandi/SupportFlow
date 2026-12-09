@@ -1,0 +1,17 @@
+/* Additive scope only. No existing component or atmosphere CSS is replaced. */
+.sf-session-root { display: contents; }
+.sf-account-control { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.sf-account-mode,.sf-auth-eyebrow { color:#efb45e; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.06em; }
+.sf-account-control button { cursor:pointer; background:transparent; font:inherit; }
+.sf-auth-dialog,.sf-auth-screen { color:#f2eee7; background:#282139; border:1px solid #efb45e55; border-radius:12px; padding:24px; font-family:Inter,sans-serif; line-height:1.5; }
+.sf-auth-dialog { width:min(450px,calc(100% - 32px)); max-height:90vh; overflow:auto; margin:auto; }
+.sf-auth-dialog::backdrop { background:#12101add; }
+.sf-auth-dialog h2,.sf-auth-screen h2 { font-family:'Space Grotesk',sans-serif; font-size:24px; color:#f0e8d6; margin:12px 0; }
+.sf-auth-dialog form,.sf-auth-dialog label { display:grid; gap:8px; }
+.sf-auth-dialog form { margin-top:18px; gap:14px; }
+.sf-auth-dialog input { width:100%; box-sizing:border-box; background:#12101a; color:#f2eee7; padding:10px; border:1px solid #a49bab66; border-radius:6px; }
+.sf-auth-dialog button,.sf-auth-screen button { border:1px solid #efb45e88; color:#efb45e; background:#12101a; padding:9px 12px; border-radius:6px; cursor:pointer; }
+.sf-auth-dialog button:disabled { opacity:.5; cursor:wait; }
+.sf-auth-error { color:#c75c69; }
+.sf-auth-screen { max-width:560px; margin:40px auto; }
+.sf-auth-screen a { color:#efb45e; }

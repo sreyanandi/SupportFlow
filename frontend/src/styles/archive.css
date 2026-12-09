@@ -1,0 +1,1562 @@
+/* ========================================
+   SUPPORTFLOW
+   PAGE 03 - THE TICKET ARCHIVE
+   ======================================== */
+
+
+/* 01. Archive page layout */
+
+.archive-page .station-content {
+  flex-direction: column;
+  align-items: center;
+
+  gap: 35px;
+
+  padding: 35px 24px 70px;
+}
+
+.archive-page .station-heading {
+  font-size: clamp(38px, 5vw, 65px);
+}
+
+.archive-page-board {
+  width: 100%;
+  max-width: 1050px;
+}
+
+.archive-main {
+  width: 100%;
+
+  font-family: "IBM Plex Mono", monospace;
+}
+
+
+/* 02. Navigation link */
+
+.archive-nav-link {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+
+  color: #a49bab;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  white-space: nowrap;
+
+  transition: color 0.2s;
+}
+
+.archive-nav-link:hover,
+.archive-nav-link.active {
+  color: #efb45e;
+}
+
+.archive-nav-link.active {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+
+/* 03. Archive statistics */
+
+.archive-statistics {
+  display: grid;
+
+  grid-template-columns:
+    repeat(5, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-bottom: 25px;
+  padding: 20px 10px;
+
+  border-top: 1px solid #44394e;
+  border-bottom: 1px solid #44394e;
+
+  background: rgba(28, 25, 36, 0.45);
+}
+
+.archive-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 8px;
+
+  border-right: 1px solid #44394e;
+
+  text-align: center;
+}
+
+.archive-stat:last-child {
+  border-right: 0;
+}
+
+.archive-stat strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 32px;
+  font-weight: 500;
+
+  line-height: 1;
+}
+
+.archive-stat span {
+  color: #a49bab;
+
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.archive-stat-amber {
+  color: #efb45e;
+}
+
+.archive-stat-paper {
+  color: #f0e8d6;
+}
+
+.archive-stat-green {
+  color: #83d6ac;
+}
+
+.archive-stat-red {
+  color: #c75c69;
+}
+
+
+/* 04. Retro archive control terminal */
+
+.archive-controls {
+  padding: 20px;
+
+  margin-bottom: 25px;
+
+  background: linear-gradient(
+    145deg,
+    #3a3248,
+    #282139 45%,
+    #201b2b
+  );
+
+  border: 1px solid #706052;
+  border-radius: 12px;
+
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.archive-control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-bottom: 15px;
+  padding: 12px;
+
+  background: #191620;
+
+  border: 1px solid #51445b;
+  border-radius: 6px;
+
+  color: #a49bab;
+
+  font-size: 10px;
+}
+
+.archive-control-header > div {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  color: #efb45e;
+
+  letter-spacing: 0.7px;
+}
+
+.archive-control-light {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: #83d6ac;
+
+  box-shadow: 0 0 9px #83d6ac;
+}
+
+
+/* 05. Archive search */
+
+.archive-search {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 12px 14px;
+
+  background: #12101a;
+
+  border: 1px solid #51445b;
+  border-radius: 7px;
+
+  color: #efb45e;
+}
+
+.archive-search:focus-within {
+  border-color: #efb45e;
+
+  box-shadow:
+    0 0 12px rgba(239, 180, 94, 0.08);
+}
+
+.archive-search svg {
+  flex-shrink: 0;
+}
+
+.archive-search input {
+  width: 100%;
+  min-width: 0;
+
+  background: transparent;
+  border: 0;
+  outline: none;
+
+  color: #f0e8d6;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+}
+
+.archive-search input::placeholder {
+  color: #a49bab;
+}
+
+
+/* 06. Filter controls */
+
+.archive-filters {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 16px;
+}
+
+.archive-filter {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  min-width: 0;
+}
+
+.archive-filter > span {
+  color: #a49bab;
+
+  font-size: 9px;
+  letter-spacing: 0.7px;
+}
+
+.archive-filter select {
+  width: 100%;
+  min-width: 0;
+
+  padding: 11px 9px;
+
+  background: #12101a;
+
+  border: 1px solid #51445b;
+  border-radius: 5px;
+
+  color: #f0e8d6;
+  color-scheme: dark;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+
+  cursor: pointer;
+}
+
+.archive-filter select:focus {
+  outline: 1px solid #efb45e;
+}
+
+.archive-control-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  margin-top: 15px;
+}
+
+
+/* 07. Shared archive buttons */
+
+.archive-small-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  padding: 10px 12px;
+
+  background: #282139;
+
+  border: 1px solid #51445b;
+  border-radius: 5px;
+
+  color: #f0e8d6;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+
+  line-height: 1.5;
+
+  text-decoration: none;
+
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.archive-small-button:hover {
+  color: #efb45e;
+
+  border-color: #efb45e;
+
+  transform: translateY(-2px);
+}
+
+.archive-small-button svg {
+  flex-shrink: 0;
+}
+
+.archive-primary-button {
+  background: #efb45e;
+
+  border-color: #efb45e;
+
+  color: #12101a;
+}
+
+.archive-primary-button:hover {
+  background: #f5c479;
+
+  color: #12101a;
+}
+
+
+/* 08. Physical archive noticeboard */
+
+.archive-board {
+  position: relative;
+
+  padding: 25px;
+
+  background:
+    radial-gradient(
+      circle at 20% 30%,
+      rgba(174, 142, 108, 0.08) 1px,
+      transparent 1.5px
+    ) 0 0 / 7px 7px,
+
+    radial-gradient(
+      circle at 70% 80%,
+      rgba(174, 142, 108, 0.045) 1px,
+      transparent 1.5px
+    ) 0 0 / 11px 11px,
+
+    linear-gradient(
+      145deg,
+      #2c2533,
+      #211c29
+    );
+
+  border: 5px solid #493b40;
+  border-radius: 12px;
+
+  box-shadow:
+    inset 0 0 30px rgba(0, 0, 0, 0.25),
+    0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
+.archive-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  padding-bottom: 18px;
+  margin-bottom: 15px;
+
+  border-bottom: 1px solid #51445b;
+
+  color: #a49bab;
+
+  font-size: 10px;
+}
+
+.archive-board-header > div {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  color: #efb45e;
+}
+
+.archive-paper-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  align-items: stretch;
+
+  gap: 28px 22px;
+
+  padding: 12px 3px;
+}
+
+
+/* 09. Vintage pinned-paper ticket */
+
+.archive-paper {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 35px 17px 23px;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(90, 70, 42, 0.025) 0px,
+      rgba(90, 70, 42, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+
+    radial-gradient(
+      ellipse at 20% 15%,
+      rgba(180, 140, 85, 0.12),
+      transparent 60%
+    ),
+
+    #f0e8d6;
+
+  color: #282139;
+
+  border: 1px solid #c8bba3;
+  border-radius: 2px;
+
+  box-shadow:
+    4px 8px 12px rgba(0, 0, 0, 0.3);
+
+  font-family: "IBM Plex Mono", monospace;
+
+  text-align: left;
+
+  rotate: var(--paper-rotation, 0deg);
+
+  transition:
+    rotate 0.25s,
+    box-shadow 0.25s;
+}
+
+
+/* Actual torn paper edge */
+
+.archive-paper::after {
+  content: "";
+
+  position: absolute;
+
+  left: -1px;
+  right: -1px;
+  bottom: -6px;
+
+  height: 7px;
+
+  background: #f0e8d6;
+
+  clip-path: polygon(
+    0 0, 100% 0,
+    100% 100%, 95% 0,
+    90% 100%, 85% 0,
+    80% 100%, 75% 0,
+    70% 100%, 65% 0,
+    60% 100%, 55% 0,
+    50% 100%, 45% 0,
+    40% 100%, 35% 0,
+    30% 100%, 25% 0,
+    20% 100%, 15% 0,
+    10% 100%, 5% 0,
+    0 100%
+  );
+
+  pointer-events: none;
+}
+
+.archive-paper:hover {
+  rotate: 0deg;
+
+  box-shadow:
+    5px 14px 24px rgba(0, 0, 0, 0.45);
+}
+
+.archive-paper-selected {
+  rotate: 0deg;
+
+  outline: 2px solid #efb45e;
+  outline-offset: 4px;
+}
+
+
+/* 10. Metallic noticeboard pin */
+
+.archive-pin {
+  position: absolute;
+
+  top: 10px;
+  left: 50%;
+
+  width: 13px;
+  height: 13px;
+
+  transform: translateX(-50%);
+
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle at 30% 25%,
+    #fff0c9,
+    #efb45e 35%,
+    #a86d37 75%,
+    #76502d
+  );
+
+  box-shadow:
+    2px 4px 4px rgba(0, 0, 0, 0.35);
+}
+
+
+/* 11. Paper branding and ticket ID */
+
+.archive-paper-brand {
+  display: block;
+
+  color: #282139;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+
+  letter-spacing: -1px;
+
+  text-align: center;
+}
+
+.archive-paper-brand span {
+  color: #a86d37;
+}
+
+.archive-paper-subtitle {
+  margin-top: 5px;
+
+  color: #786c5c;
+
+  font-size: 8px;
+  letter-spacing: 0.8px;
+
+  text-align: center;
+}
+
+.archive-paper-divider {
+  display: block;
+
+  width: 100%;
+
+  margin: 13px 0;
+
+  border-top: 1px dashed #a79b86;
+}
+
+.archive-paper-id {
+  color: #282139;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  text-align: center;
+
+  overflow-wrap: anywhere;
+}
+
+.archive-paper-date {
+  margin-top: 7px;
+
+  color: #786c5c;
+
+  font-size: 9px;
+
+  text-align: center;
+}
+
+
+/* 12. Paper information fields */
+
+.archive-paper-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  margin-bottom: 10px;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.archive-paper-field > span {
+  color: #786c5c;
+
+  font-size: 9px;
+}
+
+.archive-paper-field strong {
+  min-width: 0;
+
+  color: #282139;
+
+  font-weight: 500;
+
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.archive-paper-field .archive-ink-critical {
+  color: #a83e4a;
+}
+
+.archive-paper-field .archive-ink-high {
+  color: #99632b;
+}
+
+.archive-paper-field .archive-ink-medium {
+  color: #655184;
+}
+
+.archive-paper-field .archive-ink-low {
+  color: #46775a;
+}
+
+
+/* 13. Complaint preview */
+
+.archive-paper-complaint {
+  display: -webkit-box;
+
+  overflow: hidden;
+
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+
+  min-height: 50px;
+
+  margin: 10px 0 15px;
+
+  color: #51483c;
+
+  font-size: 10px;
+  line-height: 1.7;
+
+  overflow-wrap: anywhere;
+}
+
+.archive-paper-overdue {
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+
+  margin: 0 0 13px;
+
+  color: #a83e4a;
+
+  font-size: 8px;
+}
+
+
+/* 14. Vintage status stamps */
+
+.archive-status-stamp {
+  display: inline-block;
+
+  align-self: flex-end;
+
+  max-width: 100%;
+
+  margin-top: auto;
+  margin-bottom: 5px;
+
+  padding: 5px 9px;
+
+  border: 3px double currentColor;
+  border-radius: 2px;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  letter-spacing: 1px;
+
+  text-align: center;
+  overflow-wrap: anywhere;
+
+  transform: rotate(-5deg);
+}
+
+.archive-status-stamp.status-open {
+  color: #8c602c;
+}
+
+.archive-status-stamp.status-in-progress {
+  color: #655184;
+}
+
+.archive-status-stamp.status-escalated {
+  color: #a83e4a;
+}
+
+.archive-status-stamp.status-resolved {
+  color: #46775a;
+}
+
+.archive-status-stamp.status-closed {
+  color: #786c5c;
+}
+
+.archive-paper-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 8px;
+
+  color: #786c5c;
+
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+
+/* 15. Empty archive */
+
+.archive-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 12px;
+
+  min-height: 230px;
+
+  padding: 35px 15px;
+
+  text-align: center;
+}
+
+.archive-empty > svg {
+  color: #efb45e;
+}
+
+.archive-empty h3 {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+}
+
+.archive-empty p {
+  max-width: 420px;
+
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.archive-storage-error > svg {
+  color: #c75c69;
+}
+
+
+/* 16. Ticket inspection workspace */
+
+.archive-inspection-workspace {
+  align-items: start;
+
+  scroll-margin-top: 25px;
+}
+
+.archive-page .station-pixel-area {
+  position: relative;
+
+  top: auto;
+
+  align-items: center;
+}
+
+.archive-inspection-area {
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* 17. Ticket details terminal */
+
+.archive-details {
+  padding: 20px;
+
+  background: linear-gradient(
+    145deg,
+    #282139,
+    #1c1924
+  );
+
+  border: 1px solid #65546c;
+  border-radius: 12px;
+
+  box-shadow:
+    0 15px 30px rgba(0, 0, 0, 0.2);
+
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.archive-details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+}
+
+.archive-details-eyebrow {
+  color: #a49bab;
+
+  font-size: 9px;
+  letter-spacing: 0.6px;
+}
+
+.archive-details-header h2 {
+  margin: 8px 0 0;
+
+  color: #efb45e;
+
+  font-size: 28px;
+}
+
+.archive-close-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 33px;
+  height: 33px;
+
+  background: #12101a;
+
+  color: #a49bab;
+
+  border: 1px solid #51445b;
+  border-radius: 5px;
+}
+
+.archive-close-button:hover {
+  color: #efb45e;
+}
+
+
+/* 18. Ticket identity and status */
+
+.archive-detail-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 16px;
+  padding: 12px;
+
+  background: #12101a;
+
+  border: 1px solid #44394e;
+  border-radius: 6px;
+}
+
+.archive-detail-identity strong {
+  min-width: 0;
+
+  color: #f0e8d6;
+
+  font-size: 12px;
+
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.archive-detail-status {
+  padding: 5px 8px;
+
+  border: 1px solid currentColor;
+  border-radius: 4px;
+
+  font-size: 9px;
+
+  color: #a49bab;
+}
+
+.archive-detail-status.status-open {
+  color: #efb45e;
+}
+
+.archive-detail-status.status-in-progress {
+  color: #c5b6d9;
+}
+
+.archive-detail-status.status-escalated {
+  color: #f28c98;
+}
+
+.archive-detail-status.status-resolved,
+.archive-detail-status.status-closed {
+  color: #83d6ac;
+}
+
+
+/* 19. Ticket metadata fields */
+
+.archive-detail-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 10px;
+
+  margin: 0;
+}
+
+.archive-detail-field {
+  min-width: 0;
+
+  padding: 12px;
+
+  background: #12101a;
+
+  border: 1px solid #44394e;
+  border-radius: 6px;
+}
+
+.archive-detail-field dt {
+  margin-bottom: 7px;
+
+  color: #a49bab;
+
+  font-size: 8px;
+  letter-spacing: 0.5px;
+}
+
+.archive-detail-field dd {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-size: 11px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* 20. Resolution deadline */
+
+.archive-deadline {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  margin-top: 15px;
+  padding: 12px;
+
+  border: 1px solid rgba(239, 180, 94, 0.2);
+  border-radius: 6px;
+
+  color: #efb45e;
+
+  font-size: 11px;
+}
+
+.archive-deadline-overdue {
+  color: #f28c98;
+
+  border-color: rgba(199, 92, 105, 0.35);
+
+  background: rgba(199, 92, 105, 0.06);
+}
+
+.archive-deadline svg {
+  flex-shrink: 0;
+}
+
+.archive-deadline p {
+  margin: 6px 0 0;
+
+  color: #a49bab;
+
+  font-size: 10px;
+}
+
+
+/* 21. Full complaint */
+
+.archive-full-complaint {
+  margin-top: 18px;
+
+  padding: 15px;
+
+  background: #12101a;
+
+  border: 1px solid #44394e;
+  border-radius: 6px;
+}
+
+.archive-full-complaint h3 {
+  margin: 0 0 10px;
+
+  color: #a49bab;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+
+  letter-spacing: 0.7px;
+}
+
+.archive-full-complaint p {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-size: 12px;
+  line-height: 1.8;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.archive-priority-notice {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  margin-top: 12px;
+  padding: 10px;
+
+  color: #efb45e;
+
+  border: 1px solid rgba(239, 180, 94, 0.2);
+  border-radius: 5px;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.archive-priority-notice svg {
+  flex-shrink: 0;
+}
+
+
+/* 22. Tracking timeline */
+
+.ticket-tracker {
+  margin-top: 25px;
+
+  padding-top: 20px;
+
+  border-top: 1px solid #51445b;
+}
+
+.tracker-header {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  margin-bottom: 22px;
+
+  color: #efb45e;
+}
+
+.tracker-header h3 {
+  margin: 0;
+
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.tracker-header p {
+  margin: 6px 0 0;
+
+  color: #a49bab;
+
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.tracker-timeline {
+  list-style: none;
+
+  margin: 0;
+  padding: 0;
+}
+
+.tracker-event {
+  position: relative;
+
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  min-height: 65px;
+
+  padding-bottom: 20px;
+}
+
+.tracker-event:not(:last-child)::before {
+  content: "";
+
+  position: absolute;
+
+  top: 30px;
+  left: 15px;
+  bottom: 0;
+
+  width: 1px;
+
+  background: #51445b;
+}
+
+.tracker-event-icon {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 31px;
+  height: 31px;
+
+  background: #12101a;
+
+  color: #83d6ac;
+
+  border: 1px solid #83d6ac;
+  border-radius: 50%;
+}
+
+.tracker-current .tracker-event-icon {
+  color: #efb45e;
+
+  border-color: #efb45e;
+
+  box-shadow:
+    0 0 12px rgba(239, 180, 94, 0.15);
+}
+
+.tracker-event-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.tracker-event-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 8px;
+}
+
+.tracker-event-heading h4 {
+  margin: 4px 0 0;
+
+  color: #f0e8d6;
+
+  font-size: 12px;
+  font-weight: 500;
+
+  overflow-wrap: anywhere;
+}
+
+.tracker-event-heading > span {
+  color: #efb45e;
+
+  font-size: 8px;
+}
+
+.tracker-event-content p {
+  margin: 6px 0;
+
+  color: #a49bab;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.tracker-event-content time {
+  color: #a49bab;
+
+  font-size: 9px;
+}
+
+.tracker-note {
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+
+/* 23. Temporary status management */
+
+.archive-status-controls {
+  margin-top: 25px;
+
+  padding: 15px;
+
+  border: 1px dashed #65546c;
+  border-radius: 6px;
+}
+
+.archive-status-controls h3 {
+  margin: 0;
+
+  color: #efb45e;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+
+  letter-spacing: 1px;
+}
+
+.archive-status-controls p {
+  margin: 10px 0;
+
+  color: #a49bab;
+
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.archive-status-buttons {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+.archive-status-controls .archive-closed-message {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: #83d6ac;
+}
+
+
+/* 24. Ticket action controls */
+
+.archive-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  margin-top: 20px;
+}
+
+.archive-action-success {
+  margin: 12px 0 0;
+
+  color: #83d6ac;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.archive-action-error {
+  margin: 12px 0 0;
+
+  color: #f28c98;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+
+/* 25. Unselected ticket placeholder */
+
+.archive-select-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 15px;
+
+  min-height: 280px;
+
+  padding: 35px 20px;
+
+  background: rgba(28, 25, 36, 0.7);
+
+  border: 1px dashed #65546c;
+  border-radius: 12px;
+
+  text-align: center;
+}
+
+.archive-select-ticket svg {
+  color: #efb45e;
+}
+
+.archive-select-ticket h2 {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-size: 25px;
+}
+
+.archive-select-ticket p {
+  max-width: 300px;
+
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+
+/* 26. Keyboard accessibility */
+
+.archive-nav-link:focus-visible,
+.archive-paper:focus-visible,
+.archive-small-button:focus-visible,
+.archive-close-button:focus-visible {
+  outline: 2px solid #efb45e;
+  outline-offset: 4px;
+}
+
+
+/* 27. Tablet responsiveness */
+
+@media (max-width: 900px) {
+
+  .archive-paper-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-filters {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-board {
+    padding: 20px;
+  }
+
+  .archive-stat strong {
+    font-size: 27px;
+  }
+
+  .archive-stat span {
+    font-size: 8px;
+  }
+}
+
+
+/* 28. Mobile responsiveness */
+
+@media (max-width: 700px) {
+
+  .archive-page .station-content {
+    padding: 40px 20px 50px;
+
+    gap: 25px;
+  }
+
+  .archive-inspection-workspace {
+    grid-template-columns: 1fr;
+
+    gap: 25px;
+  }
+
+  .archive-statistics {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+  .archive-stat {
+    border-right: 0;
+  }
+
+  .archive-page .station-pixel-area {
+    padding-top: 0;
+  }
+}
+
+
+/* 29. Small mobile screens */
+
+@media (max-width: 480px) {
+
+  .archive-page .station-content {
+    padding: 35px 14px 40px;
+  }
+
+  .archive-page .station-heading {
+    font-size: clamp(34px, 9vw, 42px);
+  }
+
+  .navbar-right:has(.archive-nav-link) {
+    gap: 8px;
+  }
+
+  .archive-nav-link {
+    font-size: 9px;
+  }
+
+  .archive-nav-link svg {
+    display: none;
+  }
+
+  .archive-controls {
+    padding: 12px;
+  }
+
+  .archive-control-header {
+    font-size: 8px;
+  }
+
+  .archive-board {
+    padding: 16px 13px;
+  }
+
+  .archive-board-header {
+    font-size: 8px;
+  }
+
+  .archive-paper-grid {
+    grid-template-columns: 1fr;
+
+    gap: 25px;
+  }
+
+  .archive-paper {
+    padding: 35px 18px 25px;
+  }
+
+  .archive-stat strong {
+    font-size: 25px;
+  }
+
+  .archive-details {
+    padding: 15px;
+  }
+
+  .archive-detail-grid {
+    gap: 8px;
+  }
+
+  .archive-detail-field {
+    padding: 9px;
+  }
+
+  .archive-detail-field dd {
+    font-size: 10px;
+  }
+
+  .tracker-header h3 {
+    font-size: 16px;
+  }
+}
+
+
+/* 30. Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .archive-paper,
+  .archive-small-button,
+  .archive-nav-link {
+    transition: none;
+  }
+
+  .archive-paper {
+    rotate: 0deg;
+  }
+
+  .archive-small-button:hover {
+    transform: none;
+  }
+}

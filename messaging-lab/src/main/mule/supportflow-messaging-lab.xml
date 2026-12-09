@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:jms="http://www.mulesoft.org/schema/mule/jms"
+      xmlns:email="http://www.mulesoft.org/schema/mule/email"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+      http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+      http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd
+      http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+  <!-- Local-only lab. Does not import SupportFlow.dwl or use Salesforce. -->
+  <http:listener-config name="Phase12_Lab_HTTP">
+    <http:listener-connection host="127.0.0.1" port="8082"/>
+  </http:listener-config>
+  <jms:config name="Phase12_Lab_Publish">
+    <jms:active-mq-connection>
+      <jms:factory-configuration brokerUrl="tcp://127.0.0.1:61616" maxRedelivery="2" redeliveryDelay="2000" initialRedeliveryDelay="2000"/>
+    </jms:active-mq-connection>
+    <jms:producer-config persistentDelivery="true"/>
+  </jms:config>
+  <jms:config name="Phase12_Lab_Consume">
+    <jms:active-mq-connection>
+      <jms:factory-configuration brokerUrl="tcp://127.0.0.1:61616" maxRedelivery="2" redeliveryDelay="2000" initialRedeliveryDelay="2000"/>
+    </jms:active-mq-connection>
+  </jms:config>
+  <email:smtp-config name="Phase12_Lab_SMTP">
+    <email:smtp-connection host="127.0.0.1" port="1025"/>
+  </email:smtp-config>
+  <flow name="phase12-lab-publish">
+    <http:listener config-ref="Phase12_Lab_HTTP" path="/phase12/test/{scenario}" allowedMethods="POST">
+      <http:response statusCode="#[vars.httpStatus default 202]"/>
+      <http:error-response statusCode="503"/>
+    </http:listener>
+    <set-variable variableName="scenario" value="#[attributes.uriParams.scenario]"/>
+    <choice>
+      <when expression="#[not (['created','escalated','failure'] contains vars.scenario)]">
+        <set-variable variableName="httpStatus" value="#[400]"/>
+        <set-payload value="#[write({message:'Use created, escalated, or failure.'}, 'application/json') as String]" mimeType="application/json" encoding="UTF-8"/>
+      </when>
+      <otherwise>
+        <set-variable variableName="jobId" value="#[uuid()]"/>
+        <set-variable variableName="queueName" value="#[if (vars.scenario == 'escalated') 'supportflow.lab.ticket.escalated' else 'supportflow.lab.ticket.created']"/>
+        <set-payload value='#[write({jobId:vars.jobId,ticketId:"LAB-" ++ vars.jobId,kind:if (vars.scenario == "escalated") "ticket.escalated" else "ticket.created",forceFailure:vars.scenario == "failure",mode:"lab"},"application/json") as String]' mimeType="text/plain"/>
+        <jms:publish config-ref="Phase12_Lab_Publish" destination="#[vars.queueName]">
+          <jms:message correlationId="#[vars.jobId]"/>
+        </jms:publish>
+        <logger level="INFO" message="#['PHASE12 QUEUED ' ++ vars.jobId ++ ' ' ++ vars.queueName]"/>
+        <set-payload value="#[write({jobId:vars.jobId,queue:vars.queueName,status:'QUEUED',mode:'lab'}, 'application/json') as String]" mimeType="application/json" encoding="UTF-8"/>
+      </otherwise>
+    </choice>
+  </flow>
+  <flow name="phase12-lab-created">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.lab.ticket.created" ackMode="AUTO"/>
+    <flow-ref name="phase12-lab-route-notification"/>
+  </flow>
+  <flow name="phase12-lab-escalated">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.lab.ticket.escalated" ackMode="AUTO"/>
+    <flow-ref name="phase12-lab-route-notification"/>
+  </flow>
+  <sub-flow name="phase12-lab-route-notification">
+    <set-variable variableName="job" value='#[output application/java --- if (payload is Object) payload else read(payload as String,"application/json")]'/>
+    <logger level="INFO" message="#['PHASE12 CONSUMED ' ++ vars.job.jobId]"/>
+    <set-payload value='#[write(vars.job,"application/json") as String]' mimeType="text/plain"/>
+    <jms:publish config-ref="Phase12_Lab_Publish" destination="supportflow.lab.notification">
+      <jms:message correlationId="#[vars.job.jobId]"/>
+    </jms:publish>
+    <logger level="INFO" message="#['PHASE12 NOTIFICATION QUEUED ' ++ vars.job.jobId]"/>
+  </sub-flow>
+  <flow name="phase12-lab-notify" maxConcurrency="1">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.lab.notification" ackMode="AUTO"/>
+    <set-variable variableName="job" value='#[output application/java --- if (payload is Object) payload else read(payload as String,"application/json")]'/>
+    <try>
+      <until-successful maxRetries="2" millisBetweenRetries="2000">
+        <logger level="INFO" message="#['PHASE12 SMTP ATTEMPT ' ++ vars.job.jobId]"/>
+        <choice>
+          <when expression="#[vars.job.forceFailure == true]">
+            <raise-error type="SF12:TEST_FAILURE" description="Intentional lab failure before SMTP"/>
+          </when>
+          <otherwise>
+            <email:send config-ref="Phase12_Lab_SMTP" fromAddress="pixel@supportflow.test" subject="#['SupportFlow lab ' ++ vars.job.kind ++ ' ' ++ vars.job.jobId]">
+              <email:to-addresses>
+                <email:to-address value="customer@example.test"/>
+              </email:to-addresses>
+              <email:body contentType="text/plain">
+                <email:content><![CDATA[#["A little light in the dark.\nSupportFlow lab only.\nTicket: " ++ vars.job.ticketId ++ "\nEvent: " ++ vars.job.kind]]]></email:content>
+              </email:body>
+            </email:send>
+          </otherwise>
+        </choice>
+      </until-successful>
+      <logger level="INFO" message="#['PHASE12 SMTP ACCEPTED ' ++ vars.job.jobId]"/>
+      <error-handler>
+        <on-error-continue type="MULE:RETRY_EXHAUSTED" logException="false">
+          <set-payload value='#[write({job:vars.job,reason:"RETRY_EXHAUSTED",failedAt:now() as String},"application/json") as String]' mimeType="text/plain"/>
+          <jms:publish config-ref="Phase12_Lab_Publish" destination="supportflow.lab.deadletter">
+            <jms:message correlationId="#[vars.job.jobId]"/>
+          </jms:publish>
+          <logger level="WARN" message="#['PHASE12 DEAD LETTER ' ++ vars.job.jobId]"/>
+        </on-error-continue>
+      </error-handler>
+    </try>
+  </flow>
+</mule>

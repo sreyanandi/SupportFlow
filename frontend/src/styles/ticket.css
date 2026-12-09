@@ -1,0 +1,1107 @@
+/* ========================================
+   SUPPORTFLOW
+   VINTAGE TICKET PRINTING MACHINE
+   ======================================== */
+
+
+/* 01. Phase 5 workspace */
+
+.phase-five .station-pixel-area {
+  position: relative;
+  top: auto;
+}
+
+.station-printer-area {
+  width: 100%;
+  max-width: 400px;
+
+  margin: 35px auto 0;
+}
+
+
+/* 02. Printer wrapper */
+
+.ticket-printer-wrapper {
+  width: 100%;
+
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.printer-section-title {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  margin-bottom: 12px;
+
+  color: #a49bab;
+
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.printer-title-line {
+  flex: 1;
+
+  height: 1px;
+
+  background: #44394e;
+}
+
+
+/* 03. Physical printer body */
+
+.ticket-printer {
+  position: relative;
+  z-index: 2;
+
+  padding: 18px;
+
+  border: 1px solid #706052;
+  border-radius: 15px;
+
+  background: linear-gradient(
+    145deg,
+    #3a3248,
+    #282139 50%,
+    #201b2b
+  );
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.2);
+}
+
+
+/* 04. Printer header */
+
+.printer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 12px;
+
+  margin-bottom: 12px;
+
+  background: #191620;
+
+  border: 1px solid #51445b;
+  border-radius: 7px;
+}
+
+.printer-brand {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  color: #efb45e;
+}
+
+.printer-brand svg {
+  flex-shrink: 0;
+}
+
+.printer-brand h2 {
+  margin: 0;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 400;
+  font-size: 11px;
+
+  letter-spacing: 1px;
+}
+
+.printer-brand p {
+  margin: 4px 0 0;
+
+  color: #a49bab;
+
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+
+.printer-model {
+  flex-shrink: 0;
+
+  padding: 5px 6px;
+
+  border: 1px solid #51445b;
+  border-radius: 4px;
+
+  color: #a49bab;
+
+  font-size: 9px;
+}
+
+
+/* 05. Electronic printer screen */
+
+.printer-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 12px 10px;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #12101a;
+
+  border: 1px solid #51445b;
+  border-radius: 6px;
+
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.printer-terminal {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: #83d6ac;
+
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.printer-terminal > svg {
+  flex-shrink: 0;
+}
+
+.printer-indicator {
+  width: 6px;
+  height: 6px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: currentColor;
+
+  box-shadow: 0 0 8px currentColor;
+}
+
+.printer-printing .printer-terminal {
+  color: #efb45e;
+}
+
+.printer-error .printer-terminal {
+  color: #f28c98;
+}
+
+
+/* 06. Printer indicator lights */
+
+.printer-lights {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+}
+
+.printer-light {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  opacity: 0.18;
+}
+
+.printer-light-green {
+  background: #83d6ac;
+}
+
+.printer-light-amber {
+  background: #efb45e;
+}
+
+.printer-light-red {
+  background: #c75c69;
+}
+
+.printer-idle .printer-light-green,
+.printer-complete .printer-light-green {
+  opacity: 1;
+
+  box-shadow: 0 0 8px #83d6ac;
+}
+
+.printer-printing .printer-light-amber {
+  opacity: 1;
+
+  box-shadow: 0 0 8px #efb45e;
+
+  animation: printer-pulse 0.6s infinite;
+}
+
+.printer-error .printer-light-red {
+  opacity: 1;
+
+  box-shadow: 0 0 8px #c75c69;
+}
+
+@keyframes printer-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+
+/* 07. Paper output slot */
+
+.printer-slot-container {
+  margin-top: 18px;
+}
+
+.printer-slot-container p {
+  margin: 0 0 6px;
+
+  color: #a49bab;
+
+  font-size: 8px;
+  letter-spacing: 1px;
+
+  text-align: center;
+}
+
+.printer-slot {
+  height: 16px;
+
+  padding: 3px;
+
+  background: #554651;
+
+  border-radius: 5px;
+
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.printer-slot-inner {
+  width: 100%;
+  height: 100%;
+
+  border-radius: 3px;
+
+  background: #08070b;
+
+  box-shadow:
+    inset 0 3px 5px rgba(0, 0, 0, 0.8);
+}
+
+
+/* 08. Serial number */
+
+.printer-serial {
+  display: flex;
+  justify-content: space-between;
+
+  gap: 8px;
+
+  margin-top: 10px;
+
+  color: #a49bab;
+
+  font-size: 7px;
+  letter-spacing: 0.5px;
+}
+
+
+/* 09. Animated paper feeding */
+
+.ticket-feed {
+  position: relative;
+
+  display: grid;
+  grid-template-rows: 1fr;
+
+  width: 91%;
+
+  margin: -10px auto 0;
+
+  filter: drop-shadow(
+    0 12px 14px rgba(0, 0, 0, 0.25)
+  );
+}
+
+.ticket-feed-active {
+  animation:
+    ticket-feed-animation
+    1.8s
+    cubic-bezier(0.2, 0.65, 0.3, 1)
+    both;
+}
+
+.ticket-feed-inner {
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+@keyframes ticket-feed-animation {
+
+  from {
+    grid-template-rows: 0fr;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+
+/* 10. Vintage paper receipt */
+
+.ticket-receipt {
+  position: relative;
+
+  width: 100%;
+
+  padding: 35px 22px 30px;
+
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(90, 70, 42, 0.025) 0px,
+      rgba(90, 70, 42, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(
+      ellipse at 10% 20%,
+      rgba(180, 140, 85, 0.08),
+      transparent 65%
+    ),
+    #f0e8d6;
+
+  color: #282139;
+
+  font-family: "IBM Plex Mono", monospace;
+}
+
+
+/* Torn paper edge */
+
+.ticket-receipt::after {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  height: 8px;
+
+  background:
+    linear-gradient(
+      135deg,
+      transparent 50%,
+      #12101a 50%
+    ) 0 0 / 12px 12px repeat-x,
+
+    linear-gradient(
+      225deg,
+      transparent 50%,
+      #12101a 50%
+    ) 0 0 / 12px 12px repeat-x;
+
+  pointer-events: none;
+}
+
+
+/* 11. Receipt branding */
+
+.receipt-header {
+  text-align: center;
+}
+
+.receipt-emblem {
+  color: #a86d37;
+
+  font-size: 20px;
+}
+
+.receipt-brand {
+  margin: 6px 0 5px;
+
+  color: #282139;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 29px;
+  font-weight: 700;
+
+  letter-spacing: -1.5px;
+  line-height: 1;
+}
+
+.receipt-brand span {
+  color: #a86d37;
+}
+
+.receipt-subtitle {
+  margin: 9px 0 0;
+
+  color: #786c5c;
+
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+
+/* 12. Dashed receipt separators */
+
+.receipt-divider {
+  margin: 17px 0;
+
+  border-top: 1px dashed #a79b86;
+}
+
+
+/* 13. Ticket identification */
+
+.receipt-identification {
+  text-align: center;
+}
+
+.receipt-type {
+  margin: 0;
+
+  color: #786c5c;
+
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.receipt-id {
+  margin: 9px 0;
+
+  color: #282139;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 15px;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+  user-select: all;
+}
+
+.receipt-date {
+  margin: 0;
+
+  color: #786c5c;
+
+  font-size: 9px;
+}
+
+
+/* 14. Receipt information fields */
+
+.receipt-information {
+  display: flex;
+  flex-direction: column;
+
+  gap: 11px;
+
+  margin: 0;
+}
+
+.receipt-field {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1.25fr);
+
+  align-items: start;
+
+  gap: 12px;
+}
+
+.receipt-field dt {
+  color: #786c5c;
+
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.receipt-field dd {
+  margin: 0;
+
+  color: #282139;
+
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.receipt-field .receipt-priority {
+  font-weight: 700;
+}
+
+
+/* 15. Priority ink colors */
+
+.receipt-field .priority-ink-critical {
+  color: #a83e4a;
+}
+
+.receipt-field .priority-ink-high {
+  color: #99632b;
+}
+
+.receipt-field .priority-ink-medium {
+  color: #655184;
+}
+
+.receipt-field .priority-ink-low {
+  color: #46775a;
+}
+
+
+/* 16. Resolution deadline */
+
+.receipt-deadline {
+  margin-top: 17px;
+  padding: 10px;
+
+  background: rgba(168, 109, 55, 0.06);
+
+  border: 1px dashed #b7a78a;
+  border-radius: 3px;
+
+  text-align: center;
+}
+
+.receipt-deadline p {
+  margin: 0 0 5px;
+
+  color: #786c5c;
+
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.receipt-deadline strong {
+  color: #282139;
+
+  font-size: 10px;
+}
+
+
+/* 17. Customer complaint text */
+
+.receipt-complaint h4 {
+  margin: 0 0 8px;
+
+  color: #786c5c;
+
+  font-size: 9px;
+  font-weight: 400;
+
+  letter-spacing: 0.8px;
+}
+
+.receipt-complaint p {
+  margin: 0;
+
+  color: #282139;
+
+  font-size: 11px;
+  line-height: 1.8;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+
+/* 18. Escalation recommendation */
+
+.receipt-escalation {
+  margin-top: 15px;
+  padding: 9px;
+
+  color: #99632b;
+
+  border: 1px dashed #b88c55;
+
+  font-size: 8px;
+  line-height: 1.6;
+
+  text-align: center;
+}
+
+
+/* 19. Vintage ink stamps */
+
+.receipt-stamps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 15px;
+
+  margin: 25px 0 18px;
+}
+
+.receipt-priority-stamp {
+  display: inline-block;
+
+  padding: 5px 9px;
+
+  border: 2px solid currentColor;
+  border-radius: 3px;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  letter-spacing: 2px;
+
+  transform: rotate(5deg);
+
+  opacity: 0.85;
+}
+
+.stamp-critical {
+  color: #a83e4a;
+}
+
+.stamp-high {
+  color: #ac763a;
+}
+
+.stamp-medium {
+  color: #655184;
+}
+
+.stamp-low {
+  color: #46775a;
+}
+
+.receipt-status-stamp {
+  display: inline-block;
+
+  padding: 7px 12px;
+
+  border: 4px double #52846a;
+  border-radius: 3px;
+
+  color: #52846a;
+
+  font-size: 15px;
+  font-weight: 700;
+
+  letter-spacing: 2px;
+
+  transform: rotate(-8deg);
+
+  opacity: 0.85;
+}
+
+
+/* 20. Barcode */
+
+.receipt-barcode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: 100%;
+}
+
+.receipt-barcode svg {
+  display: block;
+
+  max-width: 100%;
+
+  height: auto;
+}
+
+.barcode-number {
+  margin: 5px 0 0;
+
+  color: #282139;
+
+  font-size: 9px;
+  letter-spacing: 1px;
+
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+
+/* 21. Receipt footer */
+
+.receipt-footer {
+  margin-top: 17px;
+
+  text-align: center;
+}
+
+.receipt-footer > p {
+  margin: 7px 0;
+
+  color: #786c5c;
+
+  font-size: 8px;
+  line-height: 1.7;
+}
+
+.receipt-footer .receipt-thank-you {
+  color: #282139;
+
+  font-size: 10px;
+  font-style: italic;
+}
+
+.receipt-footer-star {
+  color: #a86d37;
+
+  font-size: 15px;
+}
+
+.receipt-footer .receipt-demo-note {
+  font-size: 8px;
+}
+
+
+/* 22. Printer waiting message */
+
+.printer-waiting-message {
+  margin: 15px 8px 0;
+
+  color: #a49bab;
+
+  font-size: 10px;
+  line-height: 1.7;
+
+  text-align: center;
+}
+
+
+/* 23. Ticket success message */
+
+.ticket-completion-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  margin-top: 20px;
+
+  color: #83d6ac;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+
+/* 24. Ticket action buttons */
+
+.ticket-actions {
+  display: flex;
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 7px;
+
+  margin-top: 13px;
+}
+
+.ticket-action-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 7px;
+
+  min-height: 35px;
+
+  padding: 8px 10px;
+
+  border: 1px solid #51445b;
+  border-radius: 5px;
+
+  background: #282139;
+
+  color: #f0e8d6;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.ticket-action-button svg {
+  flex-shrink: 0;
+
+  color: #efb45e;
+}
+
+.ticket-action-button:hover {
+  transform: translateY(-2px);
+
+  border-color: #efb45e;
+
+  color: #efb45e;
+}
+
+.ticket-print-button {
+  background: #efb45e;
+
+  border-color: #efb45e;
+
+  color: #12101a;
+}
+
+.ticket-print-button svg {
+  color: #12101a;
+}
+
+.ticket-print-button:hover {
+  background: #f5c479;
+
+  color: #12101a;
+}
+
+.ticket-action-button:focus-visible {
+  outline: 2px solid #efb45e;
+  outline-offset: 3px;
+}
+
+.ticket-action-message {
+  margin: 9px 0 0;
+
+  color: #a49bab;
+
+  font-size: 10px;
+  line-height: 1.6;
+
+  text-align: center;
+}
+
+
+/* 25. Printer error message */
+
+.printer-error-message {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 8px;
+
+  margin-top: 15px;
+  padding: 12px;
+
+  border: 1px solid rgba(199, 92, 105, 0.3);
+  border-radius: 6px;
+
+  background: rgba(199, 92, 105, 0.07);
+
+  color: #f28c98;
+
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.printer-error-message svg {
+  flex-shrink: 0;
+}
+
+
+/* 26. Disabled processed button */
+
+.process-button.ticket-created-button:disabled {
+  background: rgba(131, 214, 172, 0.14);
+
+  border-color: rgba(131, 214, 172, 0.35);
+
+  color: #83d6ac;
+
+  box-shadow: 0 3px 0 #182b24;
+
+  opacity: 1;
+
+  cursor: default;
+}
+
+
+/* 27. Tablet responsiveness */
+
+@media (max-width: 900px) {
+
+  .ticket-printer {
+    padding: 15px;
+  }
+
+  .printer-header {
+    padding: 10px;
+  }
+
+  .printer-brand h2 {
+    font-size: 10px;
+  }
+
+  .ticket-receipt {
+    padding: 30px 15px 24px;
+  }
+
+  .receipt-id {
+    font-size: 12px;
+  }
+
+  .receipt-stamps {
+    justify-content: center;
+  }
+}
+
+
+/* 28. Mobile responsiveness */
+
+@media (max-width: 700px) {
+
+  .phase-five .station-workspace {
+    display: flex;
+    flex-direction: column;
+
+    align-items: stretch;
+  }
+
+  .phase-five .station-pixel-area {
+    display: contents;
+  }
+
+  .station-pixel-visual {
+    order: 0;
+  }
+
+  .phase-five .station-machine-area {
+    order: 1;
+  }
+
+  .station-printer-area {
+    order: 2;
+
+    margin-top: 12px;
+  }
+
+  .ticket-receipt {
+    padding: 32px 20px 28px;
+  }
+
+  .receipt-id {
+    font-size: 14px;
+  }
+}
+
+
+/* 29. Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ticket-feed-active,
+  .printer-light {
+    animation: none !important;
+  }
+
+  .ticket-action-button {
+    transition: none;
+  }
+}
+
+
+/* 30. Hide print-only receipt on screen */
+
+.sf-print-root {
+  display: none;
+}
+
+
+/* 31. Print stylesheet */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+
+  html,
+  body {
+    min-width: 0 !important;
+    min-height: 0 !important;
+
+    margin: 0 !important;
+
+    background: white !important;
+  }
+
+  body:has(> .sf-print-root)
+    > :not(.sf-print-root) {
+    display: none !important;
+  }
+
+  .sf-print-root {
+    display: block !important;
+
+    width: 100%;
+  }
+
+  .sf-print-root .ticket-receipt {
+    width: 100%;
+    max-width: 140mm;
+
+    margin: 0 auto;
+    padding: 8mm;
+
+    border: 1px solid #b7a78a;
+
+    background: #f0e8d6 !important;
+
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .sf-print-root .ticket-receipt::after {
+    display: none;
+  }
+
+  .sf-print-root .receipt-barcode svg {
+    max-width: 90mm;
+  }
+
+  .sf-print-root .receipt-header,
+  .sf-print-root .receipt-identification,
+  .sf-print-root .receipt-barcode,
+  .sf-print-root .receipt-stamps {
+    break-inside: avoid;
+  }
+}

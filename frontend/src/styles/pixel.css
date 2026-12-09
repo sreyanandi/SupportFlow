@@ -1,0 +1,695 @@
+/* ========================================
+   SUPPORTFLOW
+   PIXEL - THE SUPPORT COMPANION
+   ======================================== */
+
+
+/* 01. Main robot wrapper */
+
+.pixel-wrapper {
+  --pixel-state-color: #efb45e;
+
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  width: 100%;
+  max-width: 380px;
+
+  margin: 0 auto;
+
+  font-family: "IBM Plex Mono", monospace;
+}
+
+
+/* 02. Speech bubble */
+
+.pixel-speech-container {
+  position: relative;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 100%;
+  min-height: 65px;
+
+  z-index: 5;
+}
+
+.pixel-speech {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  max-width: 340px;
+
+  padding: 14px 18px;
+
+  border: 1px solid rgba(239, 180, 94, 0.22);
+  border-radius: 13px;
+
+  background: rgba(40, 33, 57, 0.94);
+
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+
+  color: #f0e8d6;
+
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.pixel-speech::after {
+  content: "";
+
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 5px);
+
+  width: 10px;
+  height: 10px;
+
+  background: #282139;
+
+  border-right: 1px solid rgba(239, 180, 94, 0.22);
+  border-bottom: 1px solid rgba(239, 180, 94, 0.22);
+
+  transform: rotate(45deg);
+}
+
+.pixel-speech-indicator {
+  flex-shrink: 0;
+
+  color: var(--pixel-state-color);
+
+  font-size: 14px;
+}
+
+
+/* 03. Robot display stage */
+
+.pixel-stage {
+  position: relative;
+  isolation: isolate;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 285px;
+
+  margin-top: 8px;
+}
+
+.pixel-ambient-glow {
+  position: absolute;
+
+  width: 290px;
+  height: 290px;
+
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle,
+    rgba(239, 180, 94, 0.10),
+    rgba(239, 180, 94, 0.035) 40%,
+    transparent 70%
+  );
+
+  animation: pixel-glow 5s ease-in-out infinite;
+
+  pointer-events: none;
+
+  z-index: -2;
+}
+
+@keyframes pixel-glow {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+
+/* 04. Decorative orbital rings */
+
+.pixel-orbit {
+  position: absolute;
+
+  width: 260px;
+  height: 260px;
+
+  border-radius: 50%;
+
+  pointer-events: none;
+
+  z-index: -1;
+}
+
+.pixel-orbit-one {
+  border: 1px solid rgba(239, 180, 94, 0.07);
+}
+
+.pixel-orbit-two {
+  width: 300px;
+  height: 300px;
+
+  border: 1px dashed rgba(239, 180, 94, 0.07);
+
+  animation: pixel-orbit-spin 60s linear infinite;
+}
+
+@keyframes pixel-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* 05. Floating robot */
+
+.pixel-floating {
+  position: relative;
+
+  width: 265px;
+  max-width: 100%;
+
+  z-index: 2;
+}
+
+.pixel-interaction {
+  display: block;
+
+  width: 100%;
+  padding: 0;
+
+  background: transparent;
+
+  border: none;
+  border-radius: 30px;
+
+  outline: none;
+
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pixel-interaction:focus-visible {
+  outline: 1px dashed #efb45e;
+  outline-offset: 5px;
+}
+
+.pixel-interaction:disabled {
+  cursor: default;
+}
+
+.pixel-svg {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  overflow: visible;
+
+  filter: drop-shadow(
+    0 15px 20px rgba(0, 0, 0, 0.3)
+  );
+}
+
+
+/* 06. Eye blinking */
+
+.pixel-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+
+  animation: pixel-blink 5s infinite;
+}
+
+@keyframes pixel-blink {
+  0%, 44%, 48%, 100% {
+    transform: scaleY(1);
+  }
+
+  46% {
+    transform: scaleY(0.08);
+  }
+}
+
+
+/* 07. Antenna animation */
+
+.pixel-antenna-light {
+  animation: pixel-antenna 2.8s ease-in-out infinite;
+}
+
+@keyframes pixel-antenna {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+
+/* 08. Chest heartbeat */
+
+.pixel-heartbeat {
+  stroke-dasharray: 75;
+  stroke-dashoffset: 0;
+
+  animation: pixel-heartbeat 3s linear infinite;
+}
+
+@keyframes pixel-heartbeat {
+  0% {
+    stroke-dashoffset: 75;
+    opacity: 0.5;
+  }
+
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.5;
+  }
+}
+
+
+/* 09. Floating particles */
+
+.pixel-sparkle {
+  position: absolute;
+
+  color: #efb45e;
+
+  pointer-events: none;
+
+  animation: pixel-sparkle 3s ease-in-out infinite;
+}
+
+.sparkle-one {
+  top: 25%;
+  left: 13%;
+
+  font-size: 14px;
+}
+
+.sparkle-two {
+  top: 40%;
+  right: 12%;
+
+  font-size: 18px;
+
+  animation-delay: 0.8s;
+}
+
+.sparkle-three {
+  bottom: 20%;
+  left: 19%;
+
+  font-size: 9px;
+
+  animation-delay: 1.5s;
+}
+
+@keyframes pixel-sparkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.75);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+}
+
+
+/* 10. Ground shadow */
+
+.pixel-ground-shadow {
+  position: absolute;
+
+  bottom: 4px;
+  left: 50%;
+
+  width: 125px;
+  height: 13px;
+
+  border-radius: 50%;
+
+  background: rgba(239, 180, 94, 0.12);
+
+  filter: blur(8px);
+
+  animation: pixel-shadow 3.8s ease-in-out infinite;
+
+  z-index: -1;
+}
+
+@keyframes pixel-shadow {
+  0%, 100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: translateX(-50%) scale(0.8);
+    opacity: 0.35;
+  }
+}
+
+
+/* 11. Robot identity */
+
+.pixel-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-top: 5px;
+}
+
+.pixel-name {
+  margin: 0;
+
+  color: #efb45e;
+
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 5px;
+}
+
+.pixel-role {
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-align: center;
+}
+
+
+/* 12. Status indicator */
+
+.pixel-status {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  margin-top: 7px;
+
+  color: var(--pixel-state-color);
+
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.pixel-status-dot {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: var(--pixel-state-color);
+
+  box-shadow:
+    0 0 9px var(--pixel-state-color);
+
+  animation: pixel-antenna 2s infinite;
+}
+
+.pixel-interaction-hint {
+  margin: 13px 0 0;
+
+  color: #95899f;
+
+  font-size: 10px;
+  text-align: center;
+}
+
+
+/* 13. State-specific effects */
+
+.pixel-processing .pixel-antenna-light {
+  animation-duration: 0.6s;
+}
+
+.pixel-processing .pixel-status-dot {
+  animation-duration: 0.6s;
+}
+
+.pixel-success .pixel-ambient-glow {
+  background: radial-gradient(
+    circle,
+    rgba(131, 214, 172, 0.12),
+    transparent 70%
+  );
+}
+
+.pixel-error .pixel-ambient-glow {
+  background: radial-gradient(
+    circle,
+    rgba(199, 92, 105, 0.13),
+    transparent 70%
+  );
+}
+
+.pixel-escalated .pixel-antenna-light {
+  animation-duration: 0.35s;
+}
+
+
+/* 14. Homepage layout adjustments */
+
+.pixel-home .station-content {
+  flex-direction: column;
+  align-items: center;
+
+  gap: 20px;
+
+  padding: 30px 24px 45px;
+}
+
+.pixel-home .station-heading {
+  font-size: clamp(38px, 5vw, 65px);
+}
+
+.pixel-home .station-eyebrow {
+  margin-bottom: 15px;
+}
+
+.pixel-home .station-description {
+  margin-top: 15px;
+}
+
+
+/* 15. Temporary developer controls */
+
+.pixel-test-panel {
+  position: relative;
+
+  width: 100%;
+  max-width: 520px;
+
+  margin: 5px auto 0;
+  padding: 12px 14px;
+
+  border: 1px dashed rgba(239, 180, 94, 0.15);
+  border-radius: 9px;
+
+  background: rgba(28, 25, 36, 0.6);
+}
+
+.pixel-test-title {
+  margin: 0 0 10px;
+
+  color: #a49bab;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.pixel-test-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  gap: 7px;
+}
+
+.pixel-test-button {
+  padding: 7px 11px;
+
+  border: 1px solid #44394e;
+  border-radius: 5px;
+
+  background: #1c1924;
+
+  color: #a49bab;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.pixel-test-button:hover,
+.pixel-test-button.active {
+  color: #efb45e;
+  border-color: #efb45e;
+  background: #302638;
+}
+
+.pixel-test-button:focus-visible {
+  outline: 2px solid #efb45e;
+  outline-offset: 2px;
+}
+
+
+/* 16. Tablet responsiveness */
+
+@media (max-width: 768px) {
+
+  .pixel-home .station-content {
+    gap: 18px;
+
+    padding: 50px 20px 40px;
+  }
+
+  .pixel-stage {
+    height: 260px;
+  }
+
+  .pixel-floating {
+    width: 245px;
+  }
+
+  .pixel-orbit-one {
+    width: 235px;
+    height: 235px;
+  }
+
+  .pixel-orbit-two {
+    width: 270px;
+    height: 270px;
+  }
+}
+
+
+/* 17. Mobile responsiveness */
+
+@media (max-width: 480px) {
+
+  .pixel-home .station-content {
+    gap: 12px;
+
+    padding: 45px 16px 35px;
+  }
+
+  .pixel-home .station-heading {
+    font-size: clamp(34px, 9vw, 42px);
+  }
+
+  .pixel-wrapper {
+    max-width: 300px;
+  }
+
+  .pixel-speech {
+    font-size: 11px;
+
+    padding: 11px 13px;
+
+    max-width: 275px;
+  }
+
+  .pixel-stage {
+    height: 235px;
+  }
+
+  .pixel-floating {
+    width: 220px;
+  }
+
+  .pixel-orbit-one {
+    width: 210px;
+    height: 210px;
+  }
+
+  .pixel-orbit-two {
+    width: 245px;
+    height: 245px;
+  }
+
+  .pixel-ambient-glow {
+    width: 250px;
+    height: 250px;
+  }
+
+  .pixel-role {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .pixel-name {
+    font-size: 14px;
+  }
+
+  .pixel-test-button {
+    padding: 6px 9px;
+    font-size: 9px;
+  }
+}
+
+
+/* 18. Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .pixel-ambient-glow,
+  .pixel-orbit,
+  .pixel-blink,
+  .pixel-antenna-light,
+  .pixel-heartbeat,
+  .pixel-sparkle,
+  .pixel-ground-shadow,
+  .pixel-status-dot {
+    animation: none;
+  }
+
+  .pixel-test-button {
+    transition: none;
+  }
+}

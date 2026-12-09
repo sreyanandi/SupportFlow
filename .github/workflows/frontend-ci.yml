@@ -1,0 +1,46 @@
+name: SupportFlow portfolio checks and build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SF_ENABLE_LIVE: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Test API adapters
+        run: node --test tests/live-api.test.mjs tests/live-operations.test.mjs
+      - name: Compile public demo only
+        working-directory: frontend
+        run: npm run build
+      - name: Prepare static Hosting artifact
+        run: |
+          test -f frontend/dist/index.html
+          test -f frontend/dist/pixel.svg
+          mkdir hosting-artifact
+          cp -R frontend/dist hosting-artifact/dist
+          cp portfolio-hosting.json hosting-artifact/firebase.json
+          printf '%s\n' "$GITHUB_SHA" > hosting-artifact/commit.txt
+      - name: Save reviewed build for manual deployment
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: supportflow-portfolio
+          path: hosting-artifact/
+          if-no-files-found: error
+          retention-days: 14

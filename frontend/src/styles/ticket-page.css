@@ -1,0 +1,426 @@
+/* ========================================
+   SUPPORTFLOW
+   PAGE 02 - THE TICKET PRINTER
+   ======================================== */
+
+
+/* 01. Main page layout */
+
+.ticket-page .station-content {
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 35px;
+
+  padding: 35px 24px 70px;
+}
+
+
+/* 02. Page heading */
+
+.ticket-page .station-heading {
+
+  font-size: clamp(38px, 5vw, 65px);
+}
+
+.ticket-page .station-eyebrow {
+
+  margin-bottom: 15px;
+}
+
+.ticket-page .station-description {
+
+  margin-top: 15px;
+}
+
+
+/* 03. Preserve original two-column layout */
+
+.ticket-page-workspace {
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(280px, 0.85fr)
+    minmax(360px, 1.15fr);
+
+  align-items: start;
+
+  gap: 45px;
+
+  width: 100%;
+
+  max-width: 1050px;
+
+  margin: 0 auto;
+}
+
+
+/* 04. Pixel area */
+
+.ticket-page .station-pixel-area {
+
+  position: relative;
+
+  top: auto;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  min-width: 0;
+
+  padding-top: 15px;
+}
+
+
+/* 05. Dedicated printer area */
+
+.ticket-page .station-printer-area {
+
+  width: 100%;
+
+  max-width: 480px;
+
+  min-width: 0;
+
+  margin: 0 auto;
+}
+
+
+/* 06. Supporting message beneath Pixel */
+
+.ticket-page-message {
+
+  max-width: 300px;
+
+  margin: 28px auto 0;
+
+  text-align: center;
+
+  line-height: 1.8;
+}
+
+.ticket-page-star {
+
+  display: block;
+
+  margin-bottom: 8px;
+
+  color: #efb45e;
+
+  font-size: 18px;
+}
+
+.ticket-page-message p {
+
+  margin: 0 0 10px;
+
+  color: #f0e8d6;
+
+  font-family: "Space Grotesk", sans-serif;
+
+  font-size: 19px;
+
+  font-weight: 500;
+}
+
+.ticket-page-message > span:last-child {
+
+  color: #a49bab;
+
+  font-family: "IBM Plex Mono", monospace;
+
+  font-size: 10px;
+}
+
+
+/* 07. Back to support station button */
+
+.ticket-back-button {
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 10px;
+
+  max-width: 100%;
+
+  margin-top: 25px;
+
+  padding: 12px 16px;
+
+  background: rgba(40, 33, 57, 0.8);
+
+  border: 1px solid #51445b;
+
+  border-radius: 7px;
+
+  color: #efb45e;
+
+  font-family: "IBM Plex Mono", monospace;
+
+  font-size: 10px;
+
+  line-height: 1.6;
+
+  text-decoration: none;
+
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.ticket-back-button:hover {
+
+  transform: translateX(-3px);
+
+  background: #302638;
+
+  border-color: #efb45e;
+}
+
+.ticket-back-button:focus-visible {
+
+  outline: 2px solid #efb45e;
+
+  outline-offset: 3px;
+}
+
+.ticket-back-button svg {
+
+  flex-shrink: 0;
+}
+
+
+/* 08. Homepage transition message */
+
+.ticket-transition-message {
+
+  margin: 20px 0 0;
+
+  color: #efb45e;
+
+  font-family: "IBM Plex Mono", monospace;
+
+  font-size: 11px;
+
+  line-height: 1.8;
+
+  text-align: center;
+
+  animation:
+    ticket-transition-pulse
+    1.5s
+    ease-in-out
+    infinite;
+}
+
+@keyframes ticket-transition-pulse {
+
+  0%, 100% {
+
+    opacity: 0.5;
+
+  }
+
+  50% {
+
+    opacity: 1;
+
+  }
+}
+
+
+/* 09. Homepage ticket creation error */
+
+.ticket-transition-error {
+
+  margin-top: 15px;
+
+  padding: 12px;
+
+  background: rgba(199, 92, 105, 0.08);
+
+  border: 1px solid rgba(199, 92, 105, 0.3);
+
+  border-radius: 7px;
+
+  color: #f28c98;
+
+  font-family: "IBM Plex Mono", monospace;
+
+  font-size: 11px;
+
+  line-height: 1.7;
+}
+
+
+/* 10. Ticket not found */
+
+.ticket-not-found {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 35px 20px;
+
+  background: rgba(28, 25, 36, 0.9);
+
+  border: 1px solid rgba(199, 92, 105, 0.3);
+
+  border-radius: 15px;
+
+  text-align: center;
+}
+
+.ticket-not-found > svg {
+
+  color: #c75c69;
+}
+
+.ticket-not-found h2 {
+
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-family: "Space Grotesk", sans-serif;
+
+  font-size: 27px;
+}
+
+.ticket-not-found p {
+
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 12px;
+
+  line-height: 1.8;
+}
+
+
+/* 11. Tablet responsiveness */
+
+@media (max-width: 900px) {
+
+  .ticket-page-workspace {
+
+    grid-template-columns:
+      minmax(240px, 0.75fr)
+      minmax(320px, 1.25fr);
+
+    gap: 20px;
+
+  }
+
+  .ticket-page-message p {
+
+    font-size: 17px;
+
+  }
+}
+
+
+/* 12. Mobile responsiveness */
+
+@media (max-width: 700px) {
+
+  .ticket-page-workspace {
+
+    grid-template-columns: 1fr;
+
+    gap: 35px;
+
+    max-width: 550px;
+
+  }
+
+  .ticket-page .station-content {
+
+    padding: 40px 20px 50px;
+
+    gap: 25px;
+
+  }
+
+  .ticket-page .station-pixel-area {
+
+    padding-top: 0;
+
+  }
+
+  .ticket-page .station-printer-area {
+
+    width: 100%;
+
+    max-width: 440px;
+
+  }
+
+}
+
+
+/* 13. Small mobile devices */
+
+@media (max-width: 480px) {
+
+  .ticket-page .station-content {
+
+    padding: 35px 14px 40px;
+
+  }
+
+  .ticket-page .station-heading {
+
+    font-size: clamp(34px, 9vw, 42px);
+
+  }
+
+  .ticket-page-message {
+
+    margin-top: 18px;
+
+  }
+
+  .ticket-back-button {
+
+    font-size: 9px;
+
+    padding: 10px 12px;
+
+  }
+}
+
+
+/* 14. Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ticket-transition-message {
+
+    animation: none;
+
+  }
+
+  .ticket-back-button {
+
+    transition: none;
+
+  }
+}

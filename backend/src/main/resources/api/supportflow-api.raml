@@ -1,0 +1,1004 @@
+#%RAML 1.0
+title: SupportFlow API
+version: v1
+baseUri: http://localhost:8081/api/{version}
+protocols:
+- HTTP
+- HTTPS
+mediaType: application/json
+description: Contract for The Midnight Support Station. All examples are fictional. HTTP base URI is for loopback development
+  only; production requires HTTPS and verified Firebase authentication. No live server is created by this contract.
+securitySchemes:
+  firebaseBearer:
+    type: Pass Through
+    description: Planned Firebase ID token. Validate issuer, audience, signature, expiry and server-side roles/ownership in
+      Phase 14. APIkit does not implement authorization automatically.
+    describedBy:
+      headers:
+        Authorization:
+          type: string
+          required: true
+          example: Bearer DEMO_TOKEN
+securedBy:
+- firebaseBearer
+types:
+  TicketId:
+    type: string
+    pattern: ^SF-[A-F0-9]{16}$
+  Category:
+    type: string
+    enum:
+    - Billing
+    - Technical
+    - Account
+    - Delivery
+    - Security
+    - General Inquiry
+  Department:
+    type: string
+    enum:
+    - Billing Team
+    - Technical Support
+    - Account Support
+    - Logistics Team
+    - Security Team
+    - Customer Support
+  Priority:
+    type: string
+    enum:
+    - Critical
+    - High
+    - Medium
+    - Low
+  TicketStatus:
+    type: string
+    enum:
+    - Open
+    - In Progress
+    - Escalated
+    - Resolved
+    - Closed
+  Complaint:
+    type: string
+    minLength: 15
+    maxLength: 1000
+    description: Trimmed complaint must have 15–1000 characters, at least three words and two distinct words; service enforces
+      semantic checks.
+  TicketCreate:
+    type: object
+    additionalProperties: false
+    properties:
+      complaint: Complaint
+      customerEmail?:
+        type: string
+        maxLength: 254
+        pattern: ^[^\s@]+@[^\s@]+\.[^\s@]+$
+        description: Optional contact for later notifications; verified ownership and consent enforced server-side.
+    description: Client submits complaint only; backend derives routing, priority, IDs, dates and status. Use Idempotency-Key
+      on retries.
+  HistoryEvent:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 100
+      type:
+        type: string
+        enum:
+        - created
+        - status
+      title:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description:
+        type: string
+        minLength: 1
+        maxLength: 1000
+      status: TicketStatus
+      previousStatus?: TicketStatus
+      timestamp:
+        type: datetime
+        format: rfc3339
+  Ticket:
+    type: object
+    additionalProperties: false
+    properties:
+      id: TicketId
+      complaint: Complaint
+      category: Category
+      priority: Priority
+      department: Department
+      estimatedResolution:
+        type: string
+        minLength: 1
+        maxLength: 30
+      resolutionHours:
+        type: integer
+        enum:
+        - 2
+        - 8
+        - 24
+        - 48
+      escalationRequired: boolean
+      status: TicketStatus
+      createdAt:
+        type: datetime
+        format: rfc3339
+      updatedAt:
+        type: datetime
+        format: rfc3339
+      processedAt:
+        type: datetime
+        format: rfc3339
+      resolutionDueAt:
+        type: datetime
+        format: rfc3339
+      source:
+        type: string
+        enum:
+        - Web
+      processingMode:
+        type: string
+        enum:
+        - live
+      classificationMode?:
+        type: string
+        enum:
+        - rule-based
+        - ml
+      salesforceCaseId:
+        type: string
+        pattern: ^[a-zA-Z0-9]{15}([a-zA-Z0-9]{3})?$
+      salesforceCaseNumber?:
+        type: string
+        minLength: 1
+        maxLength: 30
+      history: HistoryEvent[]
+    description: Live API ticket; no fabricated CRM ID. Local demo tickets stay in browser unless a separate migration is
+      implemented.
+  StatusUpdate:
+    type: object
+    additionalProperties: false
+    properties:
+      status: TicketStatus
+    description: Server checks current state and permitted transitions, permissions and records actual timestamped history.
+      Same status is a no-op.
+  TicketPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items: Ticket[]
+      total:
+        type: integer
+        minimum: 0
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 100
+      offset:
+        type: integer
+        minimum: 0
+  IntegrationEvent:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 100
+      ticketId: TicketId
+      stage:
+        type: string
+        enum:
+        - frontend
+        - mulesoft
+        - classification
+        - salesforce
+        - jms
+        - notification
+      state:
+        type: string
+        enum:
+        - queued
+        - started
+        - completed
+        - failed
+        - retrying
+      level:
+        type: string
+        enum:
+        - info
+        - success
+        - warning
+        - error
+      message:
+        type: string
+        minLength: 1
+        maxLength: 1000
+      timestamp:
+        type: datetime
+        format: rfc3339
+      mode:
+        type: string
+        enum:
+        - live
+    description: Only actual recorded events. No simulated completion for unconnected components. Safe messages must not contain
+      credentials or sensitive payloads.
+  EventPage:
+    type: object
+    additionalProperties: false
+    properties:
+      items: IntegrationEvent[]
+      total:
+        type: integer
+        minimum: 0
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 100
+      offset:
+        type: integer
+        minimum: 0
+  MessageCreate:
+    type: object
+    additionalProperties: false
+    properties:
+      text:
+        type: string
+        minLength: 1
+        maxLength: 1000
+    description: Sender identity is derived from authenticated principal, never supplied by client; whitespace-only messages
+      rejected. Closed channels are read-only for sending.
+  Message:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 100
+      ticketId: TicketId
+      sender:
+        type: string
+        enum:
+        - customer
+        - agent
+      text:
+        type: string
+        minLength: 1
+        maxLength: 1000
+      createdAt:
+        type: datetime
+        format: rfc3339
+      readAt: datetime | nil
+      mode:
+        type: string
+        enum:
+        - live
+  MessagePage:
+    type: object
+    additionalProperties: false
+    properties:
+      items: Message[]
+      total:
+        type: integer
+        minimum: 0
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 100
+      offset:
+        type: integer
+        minimum: 0
+      unreadCount:
+        type: integer
+        minimum: 0
+  MarkReadRequest:
+    type: object
+    additionalProperties: false
+    properties:
+      messageIds:
+        type: array
+        items:
+          type: string
+          minLength: 1
+          maxLength: 100
+        minItems: 1
+        maxItems: 100
+        uniqueItems: true
+    description: Mark only listed incoming messages visible to the caller; does not mark future messages or outgoing messages.
+  MarkReadResult:
+    type: object
+    additionalProperties: false
+    properties:
+      updatedCount:
+        type: integer
+        minimum: 0
+      unreadCount:
+        type: integer
+        minimum: 0
+  Metrics:
+    type: object
+    additionalProperties: false
+    properties:
+      total:
+        type: integer
+        minimum: 0
+      active:
+        type: integer
+        minimum: 0
+      escalated:
+        type: integer
+        minimum: 0
+      resolved:
+        type: integer
+        minimum: 0
+      overdue:
+        type: integer
+        minimum: 0
+      resolvedShare:
+        type: integer | nil
+        description: Rounded percentage resolved or closed, null if no tickets.
+  PriorityCount:
+    type: object
+    additionalProperties: false
+    properties:
+      name: Priority
+      count:
+        type: integer
+        minimum: 0
+  DepartmentCount:
+    type: object
+    additionalProperties: false
+    properties:
+      department: Department
+      total:
+        type: integer
+        minimum: 0
+      active:
+        type: integer
+        minimum: 0
+      resolved:
+        type: integer
+        minimum: 0
+      overdue:
+        type: integer
+        minimum: 0
+  SignalDay:
+    type: object
+    additionalProperties: false
+    properties:
+      key:
+        type: date-only
+      day:
+        type: string
+        minLength: 1
+        maxLength: 30
+      incoming:
+        type: integer
+        minimum: 0
+      resolutions:
+        type: integer
+        minimum: 0
+  Analytics:
+    type: object
+    additionalProperties: false
+    properties:
+      asOf:
+        type: datetime
+        format: rfc3339
+      days:
+        type: integer
+        enum:
+        - 7
+        - 14
+        - 30
+      timeZone:
+        type: string
+        minLength: 1
+        maxLength: 64
+      metrics: Metrics
+      priorityData: PriorityCount[]
+      departmentData: DepartmentCount[]
+      signalData: SignalDay[]
+    description: Metrics are current authorized records; trend window only affects signalData. Resolutions count recorded
+      transitions into Resolved, including a later re-resolution after reopening.
+  Health:
+    type: object
+    additionalProperties: false
+    properties:
+      status:
+        type: string
+        enum:
+        - UP
+      service:
+        type: string
+        enum:
+        - SupportFlow API
+      version:
+        type: string
+        enum:
+        - v1
+    description: Process liveness only; not proof of Salesforce or JMS readiness.
+  ApiError:
+    type: object
+    additionalProperties: false
+    properties:
+      code:
+        type: string
+        minLength: 1
+        maxLength: 80
+      message:
+        type: string
+        minLength: 1
+        maxLength: 500
+      correlationId:
+        type: string
+        minLength: 1
+        maxLength: 100
+traits:
+  standardErrors:
+    responses:
+      400:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: BAD_REQUEST
+              message: Request validation failed.
+              correlationId: demo-correlation-001
+      401:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: UNAUTHENTICATED
+              message: Authentication is required.
+              correlationId: demo-correlation-001
+      403:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: FORBIDDEN
+              message: Operation is not permitted.
+              correlationId: demo-correlation-001
+      429:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: RATE_LIMITED
+              message: Too many requests.
+              correlationId: demo-correlation-001
+      500:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: INTERNAL_ERROR
+              message: An unexpected error occurred.
+              correlationId: demo-correlation-001
+      503:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: SERVICE_UNAVAILABLE
+              message: A required service is temporarily unavailable.
+              correlationId: demo-correlation-001
+  ticketNotFound:
+    responses:
+      404:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: NOT_FOUND
+              message: Ticket was not found or is not visible.
+              correlationId: demo-correlation-001
+  idempotentWrite:
+    headers:
+      Idempotency-Key:
+        type: string
+        minLength: 8
+        maxLength: 100
+        required: true
+        example: demo-request-0001
+        description: Persist key scoped to authenticated principal and operation; identical request replay returns original
+          result, different payload gives 409.
+    responses:
+      409:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: CONFLICT
+              message: Invalid state transition or conflicting idempotency key.
+              correlationId: demo-correlation-001
+/health:
+  get:
+    securedBy:
+    - null
+    description: Public minimal process liveness. No secrets or dependency data.
+    responses:
+      200:
+        body:
+          application/json:
+            type: Health
+            example:
+              status: UP
+              service: SupportFlow API
+              version: v1
+      503:
+        body:
+          application/json:
+            type: ApiError
+            example:
+              code: SERVICE_UNAVAILABLE
+              message: A required service is temporarily unavailable.
+              correlationId: demo-correlation-001
+/tickets:
+  post:
+    description: Create and persist a real Case and ticket; initial Open. Server generates the ID and applies routing; retry
+      safely with the same idempotency key.
+    is:
+    - standardErrors
+    - idempotentWrite
+    body:
+      application/json:
+        type: TicketCreate
+        example:
+          complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+    responses:
+      201:
+        description: Newly created ticket.
+        body:
+          application/json:
+            type: Ticket
+            example:
+              id: SF-8A4F21C9B710E3D2
+              complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+              category: Billing
+              priority: High
+              department: Billing Team
+              estimatedResolution: 8 hours
+              resolutionHours: 8
+              escalationRequired: true
+              status: Open
+              createdAt: '2026-12-05T10:30:00Z'
+              updatedAt: '2026-12-05T10:30:00Z'
+              processedAt: '2026-12-05T10:30:00Z'
+              resolutionDueAt: '2026-12-05T18:30:00Z'
+              source: Web
+              processingMode: live
+              classificationMode: rule-based
+              salesforceCaseId: '500000000000001'
+              salesforceCaseNumber: '00001001'
+              history:
+              - id: history-001
+                type: created
+                title: Ticket created
+                description: Case created and assigned to Billing Team.
+                status: Open
+                timestamp: '2026-12-05T10:30:00Z'
+      200:
+        description: Replay of a previously successful creation.
+        body:
+          application/json:
+            type: Ticket
+            example:
+              id: SF-8A4F21C9B710E3D2
+              complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+              category: Billing
+              priority: High
+              department: Billing Team
+              estimatedResolution: 8 hours
+              resolutionHours: 8
+              escalationRequired: true
+              status: Open
+              createdAt: '2026-12-05T10:30:00Z'
+              updatedAt: '2026-12-05T10:30:00Z'
+              processedAt: '2026-12-05T10:30:00Z'
+              resolutionDueAt: '2026-12-05T18:30:00Z'
+              source: Web
+              processingMode: live
+              classificationMode: rule-based
+              salesforceCaseId: '500000000000001'
+              salesforceCaseNumber: '00001001'
+              history:
+              - id: history-001
+                type: created
+                title: Ticket created
+                description: Case created and assigned to Billing Team.
+                status: Open
+                timestamp: '2026-12-05T10:30:00Z'
+  get:
+    description: List caller-authorized tickets. Sort newest/oldest or highest priority with stable ordering. Filter before
+      pagination.
+    is:
+    - standardErrors
+    queryParameters:
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 100
+        required: false
+        default: 50
+      offset:
+        type: integer
+        minimum: 0
+        required: false
+        default: 0
+      q:
+        type: string
+        minLength: 1
+        maxLength: 200
+        required: false
+      category:
+        type: Category
+        required: false
+      priority:
+        type: Priority
+        required: false
+      status:
+        type: TicketStatus
+        required: false
+      department:
+        type: Department
+        required: false
+      sort:
+        type: string
+        enum:
+        - newest
+        - oldest
+        - priority
+        required: false
+        default: newest
+    responses:
+      200:
+        body:
+          application/json:
+            type: TicketPage
+            example:
+              items:
+              - id: SF-8A4F21C9B710E3D2
+                complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+                category: Billing
+                priority: High
+                department: Billing Team
+                estimatedResolution: 8 hours
+                resolutionHours: 8
+                escalationRequired: true
+                status: Open
+                createdAt: '2026-12-05T10:30:00Z'
+                updatedAt: '2026-12-05T10:30:00Z'
+                processedAt: '2026-12-05T10:30:00Z'
+                resolutionDueAt: '2026-12-05T18:30:00Z'
+                source: Web
+                processingMode: live
+                classificationMode: rule-based
+                salesforceCaseId: '500000000000001'
+                salesforceCaseNumber: '00001001'
+                history:
+                - id: history-001
+                  type: created
+                  title: Ticket created
+                  description: Case created and assigned to Billing Team.
+                  status: Open
+                  timestamp: '2026-12-05T10:30:00Z'
+              total: 1
+              limit: 50
+              offset: 0
+  /{ticketId}:
+    uriParameters:
+      ticketId:
+        type: TicketId
+        example: SF-8A4F21C9B710E3D2
+    get:
+      description: Retrieve authorized ticket by SupportFlow external ID, not CaseNumber.
+      is:
+      - standardErrors
+      - ticketNotFound
+      responses:
+        200:
+          body:
+            application/json:
+              type: Ticket
+              example:
+                id: SF-8A4F21C9B710E3D2
+                complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+                category: Billing
+                priority: High
+                department: Billing Team
+                estimatedResolution: 8 hours
+                resolutionHours: 8
+                escalationRequired: true
+                status: Open
+                createdAt: '2026-12-05T10:30:00Z'
+                updatedAt: '2026-12-05T10:30:00Z'
+                processedAt: '2026-12-05T10:30:00Z'
+                resolutionDueAt: '2026-12-05T18:30:00Z'
+                source: Web
+                processingMode: live
+                classificationMode: rule-based
+                salesforceCaseId: '500000000000001'
+                salesforceCaseNumber: '00001001'
+                history:
+                - id: history-001
+                  type: created
+                  title: Ticket created
+                  description: Case created and assigned to Billing Team.
+                  status: Open
+                  timestamp: '2026-12-05T10:30:00Z'
+    /status:
+      patch:
+        description: Authorized agent/admin only. Validate transition against persisted status; preserve owner and record
+          history atomically.
+        is:
+        - standardErrors
+        - ticketNotFound
+        body:
+          application/json:
+            type: StatusUpdate
+            example:
+              status: In Progress
+        responses:
+          200:
+            body:
+              application/json:
+                type: Ticket
+                example:
+                  id: SF-8A4F21C9B710E3D2
+                  complaint: I was charged twice for my subscription. Please refund the duplicate payment.
+                  category: Billing
+                  priority: High
+                  department: Billing Team
+                  estimatedResolution: 8 hours
+                  resolutionHours: 8
+                  escalationRequired: true
+                  status: In Progress
+                  createdAt: '2026-12-05T10:30:00Z'
+                  updatedAt: '2026-12-05T10:35:00Z'
+                  processedAt: '2026-12-05T10:30:00Z'
+                  resolutionDueAt: '2026-12-05T18:30:00Z'
+                  source: Web
+                  processingMode: live
+                  classificationMode: rule-based
+                  salesforceCaseId: '500000000000001'
+                  salesforceCaseNumber: '00001001'
+                  history:
+                  - id: history-001
+                    type: created
+                    title: Ticket created
+                    description: Case created and assigned to Billing Team.
+                    status: Open
+                    timestamp: '2026-12-05T10:30:00Z'
+                  - id: history-002
+                    type: status
+                    title: Status changed to In Progress
+                    description: Ticket marked as being worked on.
+                    previousStatus: Open
+                    status: In Progress
+                    timestamp: '2026-12-05T10:35:00Z'
+          409:
+            body:
+              application/json:
+                type: ApiError
+                example:
+                  code: CONFLICT
+                  message: Invalid state transition or conflicting idempotency key.
+                  correlationId: demo-correlation-001
+    /events:
+      get:
+        description: Return actual recorded integration events in chronological order. No fake events for unconnected services.
+        is:
+        - standardErrors
+        - ticketNotFound
+        queryParameters:
+          limit:
+            type: integer
+            minimum: 1
+            maximum: 100
+            required: false
+            default: 50
+          offset:
+            type: integer
+            minimum: 0
+            required: false
+            default: 0
+        responses:
+          200:
+            body:
+              application/json:
+                type: EventPage
+                example:
+                  items:
+                  - id: event-001
+                    ticketId: SF-8A4F21C9B710E3D2
+                    stage: salesforce
+                    state: completed
+                    level: success
+                    message: Case creation confirmed.
+                    timestamp: '2026-12-05T10:30:00Z'
+                    mode: live
+                  total: 1
+                  limit: 50
+                  offset: 0
+    /messages:
+      get:
+        description: Return authorized conversation in chronological order with unread count for the caller.
+        is:
+        - standardErrors
+        - ticketNotFound
+        queryParameters:
+          limit:
+            type: integer
+            minimum: 1
+            maximum: 100
+            required: false
+            default: 50
+          offset:
+            type: integer
+            minimum: 0
+            required: false
+            default: 0
+        responses:
+          200:
+            body:
+              application/json:
+                type: MessagePage
+                example:
+                  items:
+                  - id: message-001
+                    ticketId: SF-8A4F21C9B710E3D2
+                    sender: customer
+                    text: Please provide an update.
+                    createdAt: '2026-12-05T10:35:00Z'
+                    readAt: null
+                    mode: live
+                  total: 1
+                  limit: 50
+                  offset: 0
+                  unreadCount: 0
+      post:
+        description: Append authorized message; derive sender from identity. Closed ticket returns 409.
+        is:
+        - standardErrors
+        - ticketNotFound
+        - idempotentWrite
+        body:
+          application/json:
+            type: MessageCreate
+            example:
+              text: Please provide an update.
+        responses:
+          201:
+            body:
+              application/json:
+                type: Message
+                example:
+                  id: message-001
+                  ticketId: SF-8A4F21C9B710E3D2
+                  sender: customer
+                  text: Please provide an update.
+                  createdAt: '2026-12-05T10:35:00Z'
+                  readAt: null
+                  mode: live
+          200:
+            description: Replay of previous successful send.
+            body:
+              application/json:
+                type: Message
+                example:
+                  id: message-001
+                  ticketId: SF-8A4F21C9B710E3D2
+                  sender: customer
+                  text: Please provide an update.
+                  createdAt: '2026-12-05T10:35:00Z'
+                  readAt: null
+                  mode: live
+      /read:
+        patch:
+          description: Mark selected incoming messages as read for the authorized caller; repeated calls are no-ops.
+          is:
+          - standardErrors
+          - ticketNotFound
+          body:
+            application/json:
+              type: MarkReadRequest
+              example:
+                messageIds:
+                - message-001
+          responses:
+            200:
+              body:
+                application/json:
+                  type: MarkReadResult
+                  example:
+                    updatedCount: 1
+                    unreadCount: 0
+/analytics:
+  get:
+    description: Authorized admin/agent scope only. Compute from persisted records; no generated chart data. Reject invalid
+      IANA timezone.
+    is:
+    - standardErrors
+    queryParameters:
+      days:
+        type: integer
+        enum:
+        - 7
+        - 14
+        - 30
+        default: 7
+        required: false
+      timeZone:
+        type: string
+        minLength: 1
+        maxLength: 64
+        default: Asia/Kolkata
+        required: false
+    responses:
+      200:
+        body:
+          application/json:
+            type: Analytics
+            example:
+              asOf: '2026-12-05T11:00:00Z'
+              days: 7
+              timeZone: Asia/Kolkata
+              metrics:
+                total: 1
+                active: 1
+                escalated: 0
+                resolved: 0
+                overdue: 0
+                resolvedShare: 0
+              priorityData:
+              - name: Critical
+                count: 0
+              - name: High
+                count: 1
+              - name: Medium
+                count: 0
+              - name: Low
+                count: 0
+              departmentData:
+              - department: Billing Team
+                total: 1
+                active: 1
+                resolved: 0
+                overdue: 0
+              signalData:
+              - key: '2026-11-29'
+                day: 29 Nov
+                incoming: 0
+                resolutions: 0
+              - key: '2026-11-30'
+                day: 30 Nov
+                incoming: 0
+                resolutions: 0
+              - key: '2026-12-01'
+                day: 1 Dec
+                incoming: 0
+                resolutions: 0
+              - key: '2026-12-02'
+                day: 2 Dec
+                incoming: 0
+                resolutions: 0
+              - key: '2026-12-03'
+                day: 3 Dec
+                incoming: 0
+                resolutions: 0
+              - key: '2026-12-04'
+                day: 4 Dec
+                incoming: 0
+                resolutions: 0
+              - key: '2026-12-05'
+                day: 5 Dec
+                incoming: 1
+                resolutions: 0

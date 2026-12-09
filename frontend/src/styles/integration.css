@@ -1,0 +1,1158 @@
+/* ========================================
+   SUPPORTFLOW
+   PAGE 04 - THE INTEGRATION ENGINE
+   ======================================== */
+
+
+/* 01. Main page */
+
+.integration-page .station-content {
+  flex-direction: column;
+  align-items: center;
+  gap: 35px;
+  padding: 35px 24px 70px;
+}
+
+.integration-page .station-heading {
+  font-size: clamp(38px, 5vw, 65px);
+}
+
+.engine-page-content {
+  width: 100%;
+  max-width: 1050px;
+  min-width: 0;
+  margin: 0 auto;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+
+/* 02. Control terminal */
+
+.engine-control-panel {
+  padding: 20px;
+  margin-bottom: 18px;
+
+  background: linear-gradient(
+    145deg,
+    #3a3248,
+    #282139 45%,
+    #201b2b
+  );
+
+  border: 1px solid #706052;
+  border-radius: 12px;
+
+  box-shadow:
+    0 15px 30px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.engine-control-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 12px;
+  margin-bottom: 15px;
+
+  background: #191620;
+  border: 1px solid #51445b;
+  border-radius: 6px;
+
+  color: #a49bab;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.engine-control-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #efb45e;
+}
+
+.engine-control-heading svg {
+  flex-shrink: 0;
+}
+
+
+/* 03. Simulation mode indicator */
+
+.engine-mode-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  margin-bottom: 18px;
+  padding: 10px 12px;
+
+  background: rgba(239, 180, 94, 0.06);
+  border: 1px solid rgba(239, 180, 94, 0.25);
+  border-radius: 5px;
+
+  color: #efb45e;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.engine-mode-light {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: #efb45e;
+
+  box-shadow: 0 0 8px #efb45e;
+
+  animation:
+    engine-mode-pulse
+    2s ease-in-out infinite;
+}
+
+@keyframes engine-mode-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+
+/* 04. Ticket and scenario selectors */
+
+.engine-select-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.engine-select-label > span {
+  color: #a49bab;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.engine-select-label select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+
+  background: #12101a;
+  border: 1px solid #51445b;
+  border-radius: 6px;
+
+  color: #f0e8d6;
+  color-scheme: dark;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.engine-select-label select:focus {
+  outline: 1px solid #efb45e;
+}
+
+.engine-select-label select:disabled {
+  opacity: 0.55;
+}
+
+
+/* 05. Actual ticket information */
+
+.engine-ticket-data {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+
+  margin-bottom: 18px;
+}
+
+.engine-ticket-data > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  min-width: 0;
+  padding: 14px;
+
+  background: rgba(28, 25, 36, 0.9);
+  border: 1px solid #44394e;
+  border-radius: 7px;
+}
+
+.engine-ticket-data span {
+  color: #a49bab;
+  font-size: 8px;
+  letter-spacing: 0.8px;
+}
+
+.engine-ticket-data strong {
+  color: #f0e8d6;
+  font-size: 11px;
+  font-weight: 500;
+
+  overflow-wrap: anywhere;
+}
+
+.engine-ticket-data > div:first-child strong {
+  color: #efb45e;
+}
+
+
+/* 06. Simulation controls */
+
+.engine-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  padding: 16px;
+  margin-bottom: 18px;
+
+  background: rgba(40, 33, 57, 0.7);
+  border: 1px solid #51445b;
+  border-radius: 8px;
+}
+
+.engine-controls .engine-select-label {
+  flex: 1 1 240px;
+}
+
+.engine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.engine-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 38px;
+  padding: 10px 13px;
+
+  background: #282139;
+
+  border: 1px solid #65546c;
+  border-radius: 5px;
+
+  color: #f0e8d6;
+
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  text-decoration: none;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.engine-button svg {
+  flex-shrink: 0;
+}
+
+.engine-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  color: #efb45e;
+  border-color: #efb45e;
+}
+
+.engine-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.engine-button:focus-visible {
+  outline: 2px solid #efb45e;
+  outline-offset: 3px;
+}
+
+.engine-button.engine-primary {
+  color: #12101a;
+
+  background: linear-gradient(
+    135deg,
+    #f5c479,
+    #efb45e
+  );
+
+  border-color: #efb45e;
+  font-weight: 600;
+}
+
+.engine-button.engine-primary:hover:not(:disabled) {
+  color: #12101a;
+  background: #f5c479;
+}
+
+.engine-refresh {
+  margin-top: 14px;
+}
+
+
+/* 07. Transmission progress */
+
+.engine-progress {
+  padding: 16px;
+  margin-bottom: 25px;
+
+  background: #1c1924;
+
+  border: 1px solid #44394e;
+  border-radius: 7px;
+}
+
+.engine-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  color: #efb45e;
+  font-size: 10px;
+}
+
+.engine-progress-label > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.engine-progress-track {
+  height: 6px;
+  margin-top: 13px;
+
+  background: #12101a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.engine-progress-fill {
+  width: 0;
+  height: 100%;
+
+  background: #efb45e;
+  border-radius: 10px;
+
+  box-shadow: 0 0 10px #efb45e;
+}
+
+.engine-progress-fill.progress-complete {
+  background: #83d6ac;
+}
+
+.engine-progress-fill.progress-failed {
+  background: #c75c69;
+}
+
+.engine-progress > p {
+  margin: 10px 0 0;
+
+  color: #a49bab;
+  font-size: 9px;
+}
+
+
+/* 08. Main integration workspace */
+
+.engine-workspace {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.15fr)
+    minmax(0, 0.85fr);
+
+  align-items: start;
+  gap: 25px;
+}
+
+.engine-monitor-area {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.engine-monitor-area .pixel-wrapper {
+  margin: 0 auto;
+}
+
+
+/* 09. Integration network panel */
+
+.engine-pipeline {
+  min-width: 0;
+  padding: 20px;
+
+  background:
+
+    linear-gradient(
+      rgba(81, 68, 91, 0.09) 1px,
+      transparent 1px
+    ) 0 0 / 20px 20px,
+
+    linear-gradient(
+      90deg,
+      rgba(81, 68, 91, 0.09) 1px,
+      transparent 1px
+    ) 0 0 / 20px 20px,
+
+    rgba(23, 20, 32, 0.95);
+
+  border: 1px solid #51445b;
+  border-radius: 12px;
+
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+
+/* 10. Reusable section header */
+
+.engine-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 20px;
+  color: #efb45e;
+}
+
+.engine-section-header > svg {
+  flex-shrink: 0;
+}
+
+.engine-section-header h2 {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.engine-section-header p {
+  margin: 6px 0 0;
+
+  color: #a49bab;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+
+/* 11. Individual integration node */
+
+.engine-node {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 0;
+  min-height: 110px;
+
+  padding: 22px 14px 15px;
+
+  background: linear-gradient(
+    145deg,
+    #30283e,
+    #211c2c
+  );
+
+  border: 1px solid #51445b;
+  border-radius: 9px;
+
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.engine-node-number {
+  position: absolute;
+  top: 7px;
+  left: 10px;
+
+  color: #81768b;
+  font-size: 8px;
+}
+
+.engine-node-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+
+  background: #191620;
+  border: 1px solid #51445b;
+  border-radius: 7px;
+
+  color: #a49bab;
+}
+
+.engine-node-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.engine-node-content h3 {
+  margin: 0;
+
+  color: #f0e8d6;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.engine-node-content p {
+  margin: 5px 0;
+
+  color: #efb45e;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.engine-node-content > span {
+  color: #a49bab;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.engine-node-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  min-width: 58px;
+
+  color: #a49bab;
+  font-size: 7px;
+}
+
+.engine-node.node-running {
+  border-color: #efb45e;
+
+  box-shadow:
+    0 0 20px rgba(239, 180, 94, 0.12),
+    inset 0 0 18px rgba(239, 180, 94, 0.025);
+}
+
+.node-running .engine-node-icon,
+.node-running .engine-node-status {
+  color: #efb45e;
+}
+
+.engine-node.node-complete {
+  border-color: rgba(131, 214, 172, 0.65);
+}
+
+.node-complete .engine-node-icon,
+.node-complete .engine-node-status {
+  color: #83d6ac;
+}
+
+.engine-node.node-failed {
+  border-color: #c75c69;
+
+  box-shadow:
+    0 0 18px rgba(199, 92, 105, 0.15);
+}
+
+.node-failed .engine-node-icon,
+.node-failed .engine-node-status {
+  color: #f28c98;
+}
+
+.engine-node.node-paused {
+  border-color: #a49bab;
+}
+
+.node-paused .engine-node-status {
+  color: #c5b6d9;
+}
+
+.engine-spinner {
+  animation: engine-spin 1s linear infinite;
+}
+
+@keyframes engine-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* 12. Connected network lines */
+
+.engine-connection {
+  position: relative;
+
+  display: flex;
+  justify-content: center;
+
+  height: 42px;
+
+  color: #65546c;
+}
+
+.engine-connection-line {
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: 50%;
+
+  width: 2px;
+
+  transform: translateX(-50%);
+  background: currentColor;
+}
+
+.engine-connection-arrow {
+  position: absolute;
+  bottom: 0;
+
+  background: #171420;
+}
+
+.engine-connection.connection-complete {
+  color: #83d6ac;
+}
+
+
+/* 13. Animated glowing data packet */
+
+.engine-data-packet {
+  position: absolute;
+
+  top: 0;
+  left: 50%;
+
+  width: 9px;
+  height: 9px;
+
+  transform: translateX(-50%);
+
+  background: #efb45e;
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 8px #efb45e,
+    0 0 18px rgba(239, 180, 94, 0.7);
+
+  animation:
+    engine-data-travel
+    0.8s linear infinite;
+}
+
+@keyframes engine-data-travel {
+
+  from {
+    top: 0;
+    opacity: 0.7;
+  }
+
+  to {
+    top: calc(100% - 9px);
+    opacity: 1;
+  }
+}
+
+
+/* 14. JMS queue monitor */
+
+.engine-queue {
+  min-width: 0;
+  padding: 18px;
+
+  background: linear-gradient(
+    145deg,
+    #282139,
+    #1c1924
+  );
+
+  border: 1px solid #51445b;
+  border-radius: 10px;
+}
+
+.engine-queue-name {
+  margin-bottom: 12px;
+
+  color: #a49bab;
+
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.engine-queue-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+
+  padding: 10px;
+
+  background: #12101a;
+  border: 1px solid #44394e;
+  border-radius: 5px;
+}
+
+.engine-queue-slot {
+  height: 34px;
+
+  border: 1px dashed #51445b;
+  border-radius: 4px;
+}
+
+.engine-queue-packet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 100%;
+
+  background: rgba(239, 180, 94, 0.15);
+  border: 1px solid #efb45e;
+  border-radius: 4px;
+
+  color: #efb45e;
+
+  box-shadow:
+    0 0 10px rgba(239, 180, 94, 0.2);
+
+  animation:
+    engine-mode-pulse
+    1.4s ease-in-out infinite;
+}
+
+.engine-queue-packet.queue-packet-failed {
+  color: #f28c98;
+
+  background: rgba(199, 92, 105, 0.13);
+  border-color: #c75c69;
+
+  animation: none;
+}
+
+
+/* 15. Queue statistics */
+
+.engine-queue-stats {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 8px;
+
+  margin: 18px 0 12px;
+}
+
+.engine-queue-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.engine-queue-stats strong {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.engine-queue-stats span {
+  color: #a49bab;
+  font-size: 8px;
+  letter-spacing: 0.5px;
+}
+
+.engine-ink-amber {
+  color: #efb45e;
+}
+
+.engine-ink-green {
+  color: #83d6ac;
+}
+
+.engine-ink-red {
+  color: #f28c98;
+}
+
+.engine-ink-paper {
+  color: #f0e8d6;
+}
+
+.engine-small-note {
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+
+/* 16. Integration event terminal */
+
+.engine-terminal {
+  min-width: 0;
+
+  background: #0d0c13;
+
+  border: 1px solid #51445b;
+  border-radius: 9px;
+
+  overflow: hidden;
+
+  box-shadow:
+    0 12px 25px rgba(0, 0, 0, 0.25);
+}
+
+.engine-terminal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px;
+
+  background: #282139;
+  border-bottom: 1px solid #51445b;
+
+  color: #a49bab;
+  font-size: 9px;
+}
+
+.engine-terminal-header > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #efb45e;
+}
+
+.engine-terminal-header svg {
+  flex-shrink: 0;
+}
+
+.engine-terminal-body {
+  height: 250px;
+  padding: 14px;
+
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #51445b #12101a;
+
+  background:
+
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.012) 0,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+
+    #0d0c13;
+
+  font-size: 10px;
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+}
+
+.engine-terminal-body p {
+  margin: 0 0 8px;
+}
+
+.engine-log {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+
+  margin-bottom: 8px;
+}
+
+.engine-log time {
+  color: #a49bab;
+  font-size: 9px;
+}
+
+.engine-log-muted {
+  color: #a49bab;
+}
+
+.engine-log-info {
+  color: #c5b6d9;
+}
+
+.engine-log-success {
+  color: #83d6ac;
+}
+
+.engine-log-warning {
+  color: #efb45e;
+}
+
+.engine-log-error {
+  color: #f28c98;
+}
+
+.engine-terminal-cursor {
+  animation:
+    engine-mode-pulse
+    0.8s infinite;
+}
+
+
+/* 17. Actual local ticket history */
+
+.engine-local-history {
+  margin-top: 25px;
+  padding: 22px;
+
+  background: rgba(28, 25, 36, 0.9);
+
+  border: 1px solid #51445b;
+  border-radius: 10px;
+}
+
+.engine-local-history .ticket-tracker {
+  margin-top: 15px;
+}
+
+.engine-local-history .engine-actions {
+  margin-top: 20px;
+}
+
+
+/* 18. Empty or unavailable ticket state */
+
+.engine-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+
+  padding: 35px 20px;
+
+  background: rgba(28, 25, 36, 0.7);
+
+  border: 1px dashed #65546c;
+  border-radius: 12px;
+
+  text-align: center;
+}
+
+.engine-empty > svg {
+  color: #c75c69;
+}
+
+.engine-empty h2 {
+  margin: 0;
+
+  color: #efb45e;
+
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 28px;
+}
+
+.engine-empty > p {
+  max-width: 440px;
+  margin: 0;
+
+  color: #a49bab;
+
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+
+/* 19. Shared navigation addition */
+
+.navbar-right:has(.engine-nav-link) {
+  gap: 16px;
+}
+
+
+/* 20. Tablet responsiveness */
+
+@media (max-width: 900px) {
+
+  .engine-workspace {
+    gap: 16px;
+  }
+
+  .engine-pipeline,
+  .engine-queue {
+    padding: 14px;
+  }
+
+  .engine-node {
+    gap: 8px;
+    padding: 20px 10px 12px;
+  }
+
+  .engine-node-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .engine-node-content h3 {
+    font-size: 14px;
+  }
+
+  .engine-node-status {
+    min-width: 48px;
+  }
+
+  .engine-ticket-data {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .engine-queue-stats span {
+    font-size: 7px;
+  }
+}
+
+
+/* 21. Mobile responsiveness */
+
+@media (max-width: 700px) {
+
+  .integration-page .station-content {
+    padding: 40px 20px 50px;
+    gap: 25px;
+  }
+
+  .engine-workspace {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .engine-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .engine-controls .engine-select-label {
+    flex: auto;
+  }
+
+  .engine-controls .engine-actions {
+    width: 100%;
+  }
+
+  .engine-node {
+    min-height: 100px;
+  }
+
+  .engine-monitor-area .pixel-wrapper {
+    width: 100%;
+  }
+}
+
+
+/* 22. Small mobile screens */
+
+@media (max-width: 480px) {
+
+  .integration-page .station-content {
+    padding: 35px 14px 40px;
+  }
+
+  .integration-page .station-heading {
+    font-size: clamp(34px, 9vw, 42px);
+  }
+
+  .station-navbar:has(.engine-nav-link) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .navbar-right:has(.engine-nav-link) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .engine-control-panel {
+    padding: 12px;
+  }
+
+  .engine-control-heading {
+    font-size: 8px;
+  }
+
+  .engine-mode-notice {
+    font-size: 9px;
+  }
+
+  .engine-node-content > span {
+    font-size: 8px;
+  }
+
+  .engine-node-status {
+    font-size: 6px;
+  }
+
+  .engine-node-content h3 {
+    font-size: 13px;
+  }
+
+  .engine-section-header h2 {
+    font-size: 20px;
+  }
+
+  .engine-local-history {
+    padding: 15px;
+  }
+
+  .engine-ticket-data > div {
+    padding: 10px;
+  }
+
+  .engine-queue-stats strong {
+    font-size: 22px;
+  }
+}
+
+
+/* 23. Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .engine-data-packet,
+  .engine-mode-light,
+  .engine-queue-packet,
+  .engine-spinner,
+  .engine-terminal-cursor {
+    animation: none;
+  }
+
+  .engine-node,
+  .engine-button {
+    transition: none;
+  }
+
+  .engine-button:hover:not(:disabled) {
+    transform: none;
+  }
+}

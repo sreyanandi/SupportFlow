@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:email="http://www.mulesoft.org/schema/mule/email" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+  <!-- Uses the tested Phase12_Lab_* connectors without changing the lab. Local Mailpit only. -->
+  <http:request-config name="Phase12_Live_Backend" followRedirects="false" enableCookies="false">
+    <http:request-connection protocol="HTTP" host="127.0.0.1" port="8081"/>
+  </http:request-config>
+  <flow name="sf12-live-publish">
+    <http:listener config-ref="Phase12_Lab_HTTP" path="/phase12/live/publish" allowedMethods="POST">
+      <http:response statusCode="#[vars.httpStatus default 202]"/>
+      <http:error-response statusCode="503"/>
+    </http:listener>
+    <choice>
+      <when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) != "true" or sizeOf(Mule::p("SF_DEV_AGENT_TOKEN") default "") &lt; 32 or (attributes.headers.authorization default "") != ("Bearer " ++ (Mule::p("SF_DEV_AGENT_TOKEN") default ""))]'>
+        <set-variable variableName="httpStatus" value="#[403]"/>
+        <set-payload value='#[write({status:"FORBIDDEN"},"application/json") as String]' mimeType="application/json"/>
+      </when>
+      <otherwise>
+        <set-variable variableName="job" value='#[output application/java --- payload]'/>
+        <choice>
+          <when expression='#[not ((vars.job.jobId default "") matches /^[a-fA-F0-9-]{36}$/) or not ((vars.job.ticketId default "") matches /^SF-[A-F0-9]{16}$/) or not (["ticket.created","ticket.escalated"] contains (vars.job.kind default ""))]'>
+            <set-variable variableName="httpStatus" value="#[400]"/>
+            <set-payload value='#[write({status:"INVALID_JOB"},"application/json") as String]' mimeType="application/json"/>
+          </when>
+          <otherwise>
+            <set-payload value='#[write({jobId:vars.job.jobId,ticketId:vars.job.ticketId,kind:vars.job.kind},"application/json") as String]' mimeType="text/plain"/>
+            <jms:publish config-ref="Phase12_Lab_Publish" destination='#[if (vars.job.kind == "ticket.created") "supportflow.ticket.created" else "supportflow.ticket.escalated"]'>
+              <jms:message correlationId="#[vars.job.jobId]"/>
+            </jms:publish>
+            <logger level="INFO" message='#["SUPPORTFLOW LIVE BROKER ACCEPTED " ++ vars.job.jobId]'/>
+            <set-payload value='#[write({jobId:vars.job.jobId,status:"QUEUED"},"application/json") as String]' mimeType="application/json"/>
+          </otherwise>
+        </choice>
+      </otherwise>
+    </choice>
+  </flow>
+  <flow name="sf12-live-created">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.ticket.created" ackMode="AUTO"/>
+    <flow-ref name="sf12-live-route"/>
+  </flow>
+  <flow name="sf12-live-escalated">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.ticket.escalated" ackMode="AUTO"/>
+    <flow-ref name="sf12-live-route"/>
+  </flow>
+  <sub-flow name="sf12-live-route">
+    <set-variable variableName="job" value='#[output application/java --- if (payload is Object) payload else read(payload as String,"application/json")]'/>
+    <set-payload value='#[write(vars.job,"application/json") as String]' mimeType="text/plain"/>
+    <jms:publish config-ref="Phase12_Lab_Publish" destination="supportflow.notification"><jms:message correlationId="#[vars.job.jobId]"/></jms:publish>
+    <logger level="INFO" message='#["SUPPORTFLOW LIVE NOTIFICATION QUEUED " ++ vars.job.jobId]'/>
+  </sub-flow>
+  <flow name="sf12-live-notify" maxConcurrency="1">
+    <jms:listener config-ref="Phase12_Lab_Consume" destination="supportflow.notification" ackMode="AUTO"/>
+    <set-variable variableName="job" value='#[output application/java --- if (payload is Object) payload else read(payload as String,"application/json")]'/>
+    <set-variable variableName="internalRequest" value='#[output application/java --- {action:"status",jobId:vars.job.jobId,ticketId:vars.job.ticketId}]'/>
+    <flow-ref name="sf12-live-call-backend"/>
+    <choice>
+      <when expression='#[["accepted","failed"] contains vars.internalReply.status]'>
+        <logger level="INFO" message='#["SUPPORTFLOW LIVE DUPLICATE SKIPPED " ++ vars.job.jobId]'/>
+      </when>
+      <when expression='#[["pending","queued"] contains vars.internalReply.status]'>
+        <try>
+          <until-successful maxRetries="2" millisBetweenRetries="2000">
+            <logger level="INFO" message='#["SUPPORTFLOW LIVE SMTP ATTEMPT " ++ vars.job.jobId]'/>
+            <email:send config-ref="Phase12_Lab_SMTP" fromAddress="pixel@supportflow.test" subject='#["SupportFlow " ++ vars.job.kind ++ " " ++ vars.job.ticketId ++ " " ++ vars.job.jobId]'>
+              <email:to-addresses><email:to-address value="customer@example.test"/></email:to-addresses>
+              <email:body contentType="text/plain"><email:content><![CDATA[#["A little light in the dark.\nLocal test notification for a confirmed Salesforce ticket.\nTicket: " ++ vars.job.ticketId ++ "\nEvent: " ++ vars.job.kind ++ "\nJob: " ++ vars.job.jobId]]]></email:content></email:body>
+            </email:send>
+          </until-successful>
+          <set-variable variableName="result" value='#["accepted"]'/>
+          <error-handler>
+            <on-error-continue type="MULE:RETRY_EXHAUSTED" logException="false">
+              <set-payload value='#[write({job:vars.job,reason:"RETRY_EXHAUSTED"},"application/json") as String]' mimeType="text/plain"/>
+              <jms:publish config-ref="Phase12_Lab_Publish" destination="supportflow.deadletter"><jms:message correlationId="#[vars.job.jobId]"/></jms:publish>
+              <set-variable variableName="result" value='#["failed"]'/>
+            </on-error-continue>
+          </error-handler>
+        </try>
+        <set-variable variableName="internalRequest" value='#[output application/java --- {action:"report",jobId:vars.job.jobId,ticketId:vars.job.ticketId,result:vars.result}]'/>
+        <until-successful maxRetries="5" millisBetweenRetries="2000"><flow-ref name="sf12-live-call-backend"/></until-successful>
+        <logger level="INFO" message='#["SUPPORTFLOW LIVE RESULT " ++ vars.job.jobId ++ " " ++ vars.internalReply.status]'/>
+      </when>
+      <otherwise><raise-error type="SF12:INVALID_STATE" description="Unknown notification status; no email sent."/></otherwise>
+    </choice>
+  </flow>
+  <sub-flow name="sf12-live-call-backend">
+    <http:request config-ref="Phase12_Live_Backend" method="POST" path="/api/v1/_internal/phase12" responseTimeout="120000" followRedirects="false" target="internalReply" targetValue='#[output application/java --- payload]'>
+      <http:body><![CDATA[#[output application/json --- vars.internalRequest]]]></http:body>
+      <http:headers><![CDATA[#[{"Authorization":"Bearer " ++ (Mule::p("SF_DEV_AGENT_TOKEN") default ""),"Content-Type":"application/json","Accept":"application/json"}]]]></http:headers>
+    </http:request>
+  </sub-flow>
+  <flow name="sf12-live-dispatch-scheduler">
+    <scheduler disallowConcurrentExecution="true"><scheduling-strategy><fixed-frequency frequency="15" timeUnit="SECONDS"/></scheduling-strategy></scheduler>
+    <choice><when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) == "true"]'>
+      <set-variable variableName="internalRequest" value='#[output application/java --- {action:"tick"}]'/>
+      <flow-ref name="sf12-live-call-backend"/>
+    </when><otherwise><logger level="DEBUG" message="Live messaging disabled"/></otherwise></choice>
+  </flow>
+  <flow name="sf12-live-sla-scheduler">
+    <scheduler disallowConcurrentExecution="true"><scheduling-strategy><fixed-frequency frequency="5" timeUnit="MINUTES"/></scheduling-strategy></scheduler>
+    <choice><when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) == "true" and ((Mule::p("SF_SLA_ENABLED") default "false") as String) == "true"]'>
+      <set-variable variableName="internalRequest" value='#[output application/java --- {action:"sla"}]'/>
+      <flow-ref name="sf12-live-call-backend"/>
+    </when><otherwise><logger level="DEBUG" message="SLA automation disabled"/></otherwise></choice>
+  </flow>
+</mule>

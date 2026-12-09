@@ -1,0 +1,658 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:os="http://www.mulesoft.org/schema/mule/os" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+  <configuration-properties file="supportflow.properties"/>
+  <http:listener-config name="SupportFlow_Listener">
+    <http:listener-connection host="127.0.0.1" port="8081"/>
+  </http:listener-config>
+  <http:request-config name="Salesforce_HTTP" followRedirects="false" enableCookies="false">
+    <http:request-connection protocol="HTTPS" host="${SF_HOST}" port="443"/>
+  </http:request-config>
+  <http:request-config name="SupportFlow_Phase13_AI" followRedirects="false" enableCookies="false">
+    <http:request-connection protocol="HTTP" host="127.0.0.1" port="8000"/>
+  </http:request-config>
+  <http:request-config name="SupportFlow_Phase12_Bridge" followRedirects="false" enableCookies="false">
+    <http:request-connection protocol="HTTP" host="127.0.0.1" port="8082"/>
+  </http:request-config>
+  <os:object-store name="SupportFlow_State" persistent="true"/>
+  <apikit:config name="supportflow-config" api="api/supportflow-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus">
+    <apikit:flow-mappings>
+      <apikit:flow-mapping resource="/health" action="get" flow-ref="sf-health"/>
+      <apikit:flow-mapping resource="/tickets" action="post" flow-ref="sf-create"/>
+      <apikit:flow-mapping resource="/tickets" action="get" flow-ref="sf-list"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}" action="get" flow-ref="sf-get"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}/status" action="patch" flow-ref="sf-status"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}/events" action="get" flow-ref="sf-events"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}/messages" action="get" flow-ref="sf-messages"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}/messages" action="post" flow-ref="sf-send"/>
+      <apikit:flow-mapping resource="/tickets/{ticketId}/messages/read" action="patch" flow-ref="sf-read"/>
+      <apikit:flow-mapping resource="/analytics" action="get" flow-ref="sf-analytics"/>
+    </apikit:flow-mappings>
+  </apikit:config>
+  <flow name="supportflow-main" maxConcurrency="1">
+    <http:listener config-ref="SupportFlow_Listener" path="/api/v1/*">
+      <http:response statusCode="#[vars.httpStatus default 200]">
+        <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+      </http:response>
+      <http:error-response statusCode="#[vars.httpStatus default 500]">
+        <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <choice>
+      <when expression='#[attributes.method == "POST" and attributes.requestPath == "/api/v1/_internal/phase12"]'><flow-ref name="sf12-internal"/></when>
+      <otherwise><apikit:router config-ref="supportflow-config"/></otherwise>
+    </choice>
+    <error-handler>
+      <on-error-continue type="ANY" logException="false" enableNotifications="false">
+        <set-variable variableName="httpStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;if (error.errorType.namespace == &quot;SFLOW&quot;) ({BAD_REQUEST:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,CONFLICT:409,UNAVAILABLE:503}[(error.errorType.identifier)] default 500) else if (error.errorType.namespace == &quot;APIKIT&quot;) ({BAD_REQUEST:400,NOT_FOUND:404,METHOD_NOT_ALLOWED:405,NOT_ACCEPTABLE:406,UNSUPPORTED_MEDIA_TYPE:415,NOT_IMPLEMENTED:501}[(error.errorType.identifier)] default 500) else if (error.errorType.namespace == &quot;HTTP&quot;) 503 else 500]"/>
+        <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;{code:({&quot;400&quot;:&quot;BAD_REQUEST&quot;,&quot;401&quot;:&quot;UNAUTHENTICATED&quot;,&quot;403&quot;:&quot;FORBIDDEN&quot;,&quot;404&quot;:&quot;NOT_FOUND&quot;,&quot;405&quot;:&quot;METHOD_NOT_ALLOWED&quot;,&quot;406&quot;:&quot;NOT_ACCEPTABLE&quot;,&quot;409&quot;:&quot;CONFLICT&quot;,&quot;415&quot;:&quot;UNSUPPORTED_MEDIA_TYPE&quot;,&quot;501&quot;:&quot;NOT_IMPLEMENTED&quot;,&quot;503&quot;:&quot;SERVICE_UNAVAILABLE&quot;}[(vars.httpStatus as String)] default &quot;INTERNAL_ERROR&quot;),message:if (error.errorType.namespace == &quot;SFLOW&quot;) error.description else if (vars.httpStatus == 503) &quot;Salesforce or required service is unavailable. Check OAuth and CRM configuration.&quot; else if (vars.httpStatus == 400) &quot;Request validation failed.&quot; else &quot;Request could not be completed.&quot;,correlationId:correlationId}]"/>
+      </on-error-continue>
+    </error-handler>
+  </flow>
+  <flow name="supportflow-console">
+    <http:listener config-ref="SupportFlow_Listener" path="/console/*"/>
+    <apikit:console config-ref="supportflow-config"/>
+  </flow>
+  <flow name="sf-health">
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;{status:&quot;UP&quot;,service:&quot;SupportFlow API&quot;,version:&quot;v1&quot;}]"/>
+  </flow>
+  <sub-flow name="sf-context">
+    <set-variable variableName="query" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;attributes.queryParams default {}]"/>
+    <set-variable variableName="ticketId" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;attributes.uriParams.ticketId default &quot;&quot;]"/>
+    <set-variable variableName="idempotencyKey" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;attributes.headers.&quot;idempotency-key&quot; default &quot;&quot;]"/>
+    <set-variable variableName="body" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;if ([&quot;POST&quot;,&quot;PATCH&quot;] contains attributes.method) payload else {}]"/>
+    <set-variable variableName="authHeader" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;attributes.headers.authorization default &quot;&quot;]"/>
+    <set-variable variableName="role" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;if (sizeOf(Mule::p(&quot;SF_DEV_CUSTOMER_TOKEN&quot;) default &quot;&quot;) &gt;= 32 and sizeOf(Mule::p(&quot;SF_DEV_AGENT_TOKEN&quot;) default &quot;&quot;) &gt;= 32 and Mule::p(&quot;SF_DEV_CUSTOMER_TOKEN&quot;) != Mule::p(&quot;SF_DEV_AGENT_TOKEN&quot;)) (if (vars.authHeader == (&quot;Bearer &quot; ++ Mule::p(&quot;SF_DEV_CUSTOMER_TOKEN&quot;))) &quot;customer&quot; else if (vars.authHeader == (&quot;Bearer &quot; ++ Mule::p(&quot;SF_DEV_AGENT_TOKEN&quot;))) &quot;agent&quot; else &quot;&quot;) else &quot;&quot;]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;isEmpty(vars.role)]">
+        <raise-error type="SFLOW:UNAUTHENTICATED" description="A configured local development bearer token is required."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <os:retrieve key="#[&quot;state-v1-&quot; ++ Mule::p(&quot;SF_HOST&quot;)]" objectStore="SupportFlow_State" target="stateJson">
+      <os:default-value><![CDATA[#['{"entries":[]}']]]></os:default-value>
+    </os:retrieve>
+    <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;read(vars.stateJson,&quot;application/json&quot;)]"/>
+  </sub-flow>
+  <sub-flow name="sf-save">
+    <os:store key="#[&quot;state-v1-&quot; ++ Mule::p(&quot;SF_HOST&quot;)]" objectStore="SupportFlow_State">
+      <os:value><![CDATA[#[%dw 2.0
+import * from modules::SupportFlow
+import try from dw::Runtime
+output application/java
+---
+write(vars.state,"application/json")]]]></os:value>
+    </os:store>
+  </sub-flow>
+  <sub-flow name="sf-oauth">
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(not ((Mule::p(&quot;SF_HOST&quot;) default &quot;&quot;) matches /[A-Za-z0-9.-]+\.my\.salesforce\.com/)) or isEmpty(Mule::p(&quot;SF_CLIENT_ID&quot;) default &quot;&quot;) or isEmpty(Mule::p(&quot;SF_CLIENT_SECRET&quot;) default &quot;&quot;) or not ((Mule::p(&quot;SF_API_VERSION&quot;) default &quot;&quot;) matches /[0-9]+\.[0-9]+/)]">
+        <raise-error type="SFLOW:UNAVAILABLE" description="Configure the Salesforce host, credentials and API version before CRM operations."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <http:request config-ref="Salesforce_HTTP" method="POST" path="/services/oauth2/token" responseTimeout="20000" followRedirects="false" target="oauth">
+      <http:body><![CDATA[#[output application/x-www-form-urlencoded --- {grant_type:"client_credentials",client_id:Mule::p("SF_CLIENT_ID"),client_secret:Mule::p("SF_CLIENT_SECRET")}]]]></http:body>
+      <http:headers><![CDATA[#[{"Content-Type":"application/x-www-form-urlencoded","Accept":"application/json"}]]]></http:headers>
+    </http:request>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;isEmpty(vars.oauth.access_token default &quot;&quot;)]">
+        <raise-error type="SFLOW:UNAVAILABLE" description="Salesforce did not return an OAuth access token."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="sfHeaders" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;{Authorization:&quot;Bearer &quot; ++ vars.oauth.access_token,Accept:&quot;application/json&quot;}]"/>
+    <set-variable variableName="sfBase" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;&quot;/services/data/v&quot; ++ Mule::p(&quot;SF_API_VERSION&quot;)]"/>
+  </sub-flow>
+  <sub-flow name="sf-query">
+    <http:request config-ref="Salesforce_HTTP" method="GET" path="#[vars.sfBase ++ '/query']" responseTimeout="20000" followRedirects="false" target="sfQueryResult">
+      <http:headers><![CDATA[#[vars.sfHeaders]]]></http:headers>
+      <http:query-params><![CDATA[#[{q:vars.soql}]]]></http:query-params>
+    </http:request>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.sfQueryResult.done != true]">
+        <raise-error type="SFLOW:UNAVAILABLE" description="Unexpected Salesforce query pagination in the single-instance development backend."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <sub-flow name="sf-find-case">
+    <set-variable variableName="soql" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;caseQuery(vars.ticketId)]"/>
+    <flow-ref name="sf-query"/>
+    <set-variable variableName="caseRecord" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.sfQueryResult.records[0] default null]"/>
+  </sub-flow>
+  <sub-flow name="sf-existing">
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not (vars.ticketId matches /^SF-[A-F0-9]{16}$/)]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Invalid SupportFlow ticket ID."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(vars.state.entries filter ((e) -&gt; e.id == vars.ticketId and e.response != null))[0] default null]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry == null]">
+        <raise-error type="SFLOW:NOT_FOUND" description="Ticket was not found or is not visible."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <flow-ref name="sf-oauth"/>
+    <flow-ref name="sf-find-case"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord == null]">
+        <raise-error type="SFLOW:NOT_FOUND" description="The corresponding Salesforce Case was not found."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <sub-flow name="sf-owner">
+    <set-variable variableName="soql" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;queueQuery(vars.entry.analysis.department)]"/>
+    <flow-ref name="sf-query"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(vars.sfQueryResult.records[0].Id default &quot;&quot;) != vars.caseRecord.OwnerId]">
+        <raise-error type="SFLOW:UNAVAILABLE" description="Case exists, but Salesforce queue assignment is not confirmed. Check assignment rules and retry with the same key."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <!-- Phase 13: optional local inference before a new idempotency reservation. -->
+  <sub-flow name="sf-phase13-classify">
+    <set-variable variableName="phase13Candidate" value="#[null]"/>
+    <choice>
+      <when expression='#[((Mule::p("SF_ML_ENABLED") default "false") as String) == "true"]'>
+        <try>
+          <http:request config-ref="SupportFlow_Phase13_AI" method="POST" path="/classify" responseTimeout="2500" followRedirects="false" target="phase13Candidate" targetValue="#[output application/java --- payload]">
+            <http:body><![CDATA[#[output application/json --- {complaint:vars.request.complaint}]]]></http:body>
+            <http:headers><![CDATA[#[{"Content-Type":"application/json","Accept":"application/json"}]]]></http:headers>
+          </http:request>
+          <error-handler>
+            <on-error-continue type="ANY" logException="false">
+              <set-variable variableName="phase13Candidate" value="#[null]"/>
+              <logger level="WARN" message="SupportFlow local classifier unavailable; using Phase 11 rules."/>
+            </on-error-continue>
+          </error-handler>
+        </try>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow ML disabled; using Phase 11 rules."/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="phase13Selection" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;phase13Choose(vars.request.complaint,vars.phase13Candidate)]"/>
+  </sub-flow>
+  <flow name="sf-create">
+    <flow-ref name="sf-context"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not (validComplaint(vars.body.complaint default &quot;&quot;))]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Complaint must contain 15-1000 characters, three words and two distinct words."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.idempotencyKey) &lt; 8 or sizeOf(vars.idempotencyKey) &gt; 100]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Idempotency-Key must contain 8-100 characters."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="request" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;{complaint:trim(vars.body.complaint),customerEmail:vars.body.customerEmail default null}]"/>
+    <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(vars.state.entries filter ((e) -&gt; e.role == vars.role and e.key == vars.idempotencyKey))[0] default null]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry != null and vars.entry.request != vars.request]">
+        <raise-error type="SFLOW:CONFLICT" description="Idempotency key already belongs to another request."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry != null and vars.entry.response != null]">
+        <set-variable variableName="httpStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;200]"/>
+        <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;vars.entry.response]"/>
+      </when>
+      <otherwise>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry == null]">
+            <choice>
+              <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.state.entries) &gt;= 100]">
+                <raise-error type="SFLOW:UNAVAILABLE" description="This development store supports at most 100 registered or pending tickets."/>
+              </when>
+              <otherwise>
+                <logger level="DEBUG" message="SupportFlow validation passed"/>
+              </otherwise>
+            </choice>
+            <flow-ref name="sf-phase13-classify"/>
+            <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;reservation(vars.request,vars.role,vars.idempotencyKey,vars.phase13Selection)]"/>
+            <choice>
+              <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.state.entries filter ($.id == vars.entry.id)) &gt; 0]">
+                <raise-error type="SFLOW:UNAVAILABLE" description="Ticket ID collision. Retry the request."/>
+              </when>
+              <otherwise>
+                <logger level="DEBUG" message="SupportFlow validation passed"/>
+              </otherwise>
+            </choice>
+            <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+            <flow-ref name="sf-save"/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="Resuming reserved ticket"/>
+          </otherwise>
+        </choice>
+        <set-variable variableName="ticketId" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry.id]"/>
+        <flow-ref name="sf-oauth"/>
+        <flow-ref name="sf-find-case"/>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord == null]">
+            <http:request config-ref="Salesforce_HTTP" method="POST" path="#[vars.sfBase ++ '/sobjects/Case/']" responseTimeout="20000" followRedirects="false" target="createdCase">
+              <http:body><![CDATA[#[%dw 2.0
+import * from modules::SupportFlow
+import try from dw::Runtime
+output application/json
+---
+casePayload(vars.entry)]]]></http:body>
+              <http:headers><![CDATA[#[vars.sfHeaders ++ {"Content-Type":"application/json","Sforce-Auto-Assign":"TRUE"}]]]></http:headers>
+            </http:request>
+            <choice>
+              <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.createdCase.success != true]">
+                <raise-error type="SFLOW:UNAVAILABLE" description="Salesforce did not confirm Case creation."/>
+              </when>
+              <otherwise>
+                <logger level="DEBUG" message="SupportFlow validation passed"/>
+              </otherwise>
+            </choice>
+            <flow-ref name="sf-find-case"/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="Reserved Salesforce Case already exists"/>
+          </otherwise>
+        </choice>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord == null or not (matchesReservation(vars.caseRecord,vars.entry))]">
+            <raise-error type="SFLOW:UNAVAILABLE" description="Salesforce Case does not match the reserved registration. Inspect the Case before retrying."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <flow-ref name="sf-owner"/>
+        <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;history&quot;,[createdHistory(vars.caseRecord,vars.entry)])]"/>
+        <choice>
+          <when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) == "true"]'>
+            <set-variable variableName="entry" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;sf12Enqueue(vars.entry,"ticket.created")]'/>
+          </when>
+          <otherwise><logger level="DEBUG" message="No notification required"/></otherwise>
+        </choice>
+        <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;events&quot;,vars.entry.events ++ [event(vars.ticketId,&quot;salesforce&quot;,&quot;Case creation and queue assignment confirmed.&quot;,ts(now()))])]"/>
+        <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;response&quot;,ticket(vars.caseRecord,vars.entry))]"/>
+        <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+        <flow-ref name="sf-save"/>
+        <set-variable variableName="httpStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;201]"/>
+        <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;vars.entry.response]"/>
+      </otherwise>
+    </choice>
+  </flow>
+  <flow name="sf-get">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-existing"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;ticket(vars.caseRecord,vars.entry)]"/>
+  </flow>
+  <sub-flow name="sf-all">
+    <set-variable variableName="completedEntries" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.state.entries filter ($.response != null)]"/>
+    <set-variable variableName="rows" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;[]]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not isEmpty(vars.completedEntries)]">
+        <flow-ref name="sf-oauth"/>
+        <set-variable variableName="soql" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;&quot;SELECT &quot; ++ selectFields ++ &quot; FROM Case WHERE SupportFlow_Ticket_ID__c IN (&quot; ++ ((vars.completedEntries map ((e) -&gt; &quot;'&quot; ++ e.id ++ &quot;'&quot;)) joinBy &quot;,&quot;) ++ &quot;)&quot;]"/>
+        <flow-ref name="sf-query"/>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.sfQueryResult.records) != sizeOf(vars.completedEntries)]">
+            <raise-error type="SFLOW:UNAVAILABLE" description="A registered Case is missing or not visible. Reconcile the development store and CRM."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <set-variable variableName="rows" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.sfQueryResult.records map ((c) -&gt; ticket(c,(vars.completedEntries filter ($.id == c.SupportFlow_Ticket_ID__c))[0]))]"/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="No completed backend tickets"/>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <flow name="sf-list">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-all"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;page(filtered(vars.rows,vars.query),vars.query)]"/>
+  </flow>
+  <sub-flow name="sf-confirm-status">
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord == null or vars.caseRecord.Status != vars.entry.pendingStatus.to or vars.caseRecord.OwnerId != vars.entry.pendingStatus.owner]">
+        <raise-error type="SFLOW:UNAVAILABLE" description="The Case status or owner could not be confirmed. Reconcile before retrying."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;history&quot;,vars.entry.history ++ [statusHistory(vars.entry.pendingStatus.from,vars.entry.pendingStatus.to,ts(sfDate(vars.caseRecord.LastModifiedDate)))])]"/>
+    <choice>
+      <when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) == "true" and vars.entry.pendingStatus.to == "Escalated"]'>
+        <set-variable variableName="entry" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;sf12Enqueue(vars.entry,"ticket.escalated")]'/>
+      </when>
+      <otherwise><logger level="DEBUG" message="No notification required"/></otherwise>
+    </choice>
+    <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry - &quot;pendingStatus&quot;]"/>
+    <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+    <flow-ref name="sf-save"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;ticket(vars.caseRecord,vars.entry)]"/>
+  </sub-flow>
+  <flow name="sf-status">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-status-core"/>
+  </flow>
+  <sub-flow name="sf-status-core">
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.role != &quot;agent&quot;]">
+        <raise-error type="SFLOW:FORBIDDEN" description="Only the development agent can change status."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <flow-ref name="sf-existing"/>
+    <choice>
+      <when expression='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;if (vars.phase12Auto default false) (not (["Open","In Progress"] contains vars.caseRecord.Status) or sfDate(vars.caseRecord.Resolution_Due_At__c) &gt;= now() or vars.entry.pendingStatus != null or not (vars.entry.phase12Eligible default false)) else false]'>
+        <raise-error type="SFLOW:CONFLICT" description="Ticket no longer eligible for automatic escalation."/>
+      </when>
+      <otherwise><logger level="DEBUG" message="Status eligibility checked"/></otherwise>
+    </choice>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.entry.pendingStatus != null]">
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.body.status != vars.entry.pendingStatus.to]">
+            <raise-error type="SFLOW:CONFLICT" description="A pending status update must be reconciled first."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status == vars.entry.pendingStatus.to]">
+            <flow-ref name="sf-confirm-status"/>
+          </when>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status == vars.entry.pendingStatus.from and vars.caseRecord.OwnerId == vars.entry.pendingStatus.owner]">
+            <set-variable variableName="oldStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status]"/>
+            <set-variable variableName="oldOwner" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.OwnerId]"/>
+            <choice>
+              <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not (allowed(vars.oldStatus,vars.body.status))]">
+                <raise-error type="SFLOW:CONFLICT" description="This ticket status transition is not allowed."/>
+              </when>
+              <otherwise>
+                <logger level="DEBUG" message="SupportFlow validation passed"/>
+              </otherwise>
+            </choice>
+            <choice>
+              <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.oldStatus == vars.body.status]">
+                <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;ticket(vars.caseRecord,vars.entry)]"/>
+              </when>
+              <otherwise>
+                <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;pendingStatus&quot;,{from:vars.oldStatus,to:vars.body.status,owner:vars.oldOwner})]"/>
+                <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+                <flow-ref name="sf-save"/>
+                <http:request config-ref="Salesforce_HTTP" method="PATCH" path="#[vars.sfBase ++ '/sobjects/Case/' ++ vars.caseRecord.Id]" responseTimeout="20000" followRedirects="false" target="patchResult">
+                  <http:body><![CDATA[#[%dw 2.0
+import * from modules::SupportFlow
+import try from dw::Runtime
+output application/json
+---
+{Status:vars.body.status}]]]></http:body>
+                  <http:headers><![CDATA[#[vars.sfHeaders ++ {"Content-Type":"application/json","Sforce-Auto-Assign":"FALSE"}]]]></http:headers>
+                </http:request>
+                <flow-ref name="sf-find-case"/>
+                <flow-ref name="sf-confirm-status"/>
+              </otherwise>
+            </choice>
+          </when>
+          <otherwise>
+            <raise-error type="SFLOW:CONFLICT" description="Case changed outside the application. Reconcile the pending update."/>
+          </otherwise>
+        </choice>
+      </when>
+      <otherwise>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status != vars.entry.history[-1].status]">
+            <raise-error type="SFLOW:CONFLICT" description="Case status was changed outside SupportFlow. Reconcile before writing."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <set-variable variableName="oldStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status]"/>
+        <set-variable variableName="oldOwner" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.OwnerId]"/>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not (allowed(vars.oldStatus,vars.body.status))]">
+            <raise-error type="SFLOW:CONFLICT" description="This ticket status transition is not allowed."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.oldStatus == vars.body.status]">
+            <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;ticket(vars.caseRecord,vars.entry)]"/>
+          </when>
+          <otherwise>
+            <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;pendingStatus&quot;,{from:vars.oldStatus,to:vars.body.status,owner:vars.oldOwner})]"/>
+            <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+            <flow-ref name="sf-save"/>
+            <http:request config-ref="Salesforce_HTTP" method="PATCH" path="#[vars.sfBase ++ '/sobjects/Case/' ++ vars.caseRecord.Id]" responseTimeout="20000" followRedirects="false" target="patchResult">
+              <http:body><![CDATA[#[%dw 2.0
+import * from modules::SupportFlow
+import try from dw::Runtime
+output application/json
+---
+{Status:vars.body.status}]]]></http:body>
+              <http:headers><![CDATA[#[vars.sfHeaders ++ {"Content-Type":"application/json","Sforce-Auto-Assign":"FALSE"}]]]></http:headers>
+            </http:request>
+            <flow-ref name="sf-find-case"/>
+            <flow-ref name="sf-confirm-status"/>
+          </otherwise>
+        </choice>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <flow name="sf-events">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-existing"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;page(vars.entry.events,vars.query)]"/>
+  </flow>
+  <flow name="sf-messages">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-existing"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;page(vars.entry.messages,vars.query) ++ {unreadCount:unread(vars.entry.messages,vars.role)}]"/>
+  </flow>
+  <flow name="sf-send">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-existing"/>
+    <set-variable variableName="text" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;trim(vars.body.text default &quot;&quot;)]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;isEmpty(vars.text) or sizeOf(vars.text) &gt; 1000]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Message must contain 1-1000 nonblank characters."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.idempotencyKey) &lt; 8 or sizeOf(vars.idempotencyKey) &gt; 100]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Idempotency-Key must contain 8-100 characters."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="previousMessage" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(vars.entry.messageKeys filter ((m) -&gt; m.role == vars.role and m.key == vars.idempotencyKey))[0] default null]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.previousMessage != null and vars.previousMessage.response.text != vars.text]">
+        <raise-error type="SFLOW:CONFLICT" description="Idempotency key already belongs to a different message."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.previousMessage != null]">
+        <set-variable variableName="httpStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;200]"/>
+        <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;vars.previousMessage.response]"/>
+      </when>
+      <otherwise>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.caseRecord.Status == &quot;Closed&quot;]">
+            <raise-error type="SFLOW:CONFLICT" description="Closed ticket channels cannot receive new messages."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <choice>
+          <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;sizeOf(vars.entry.messages) &gt;= 200]">
+            <raise-error type="SFLOW:UNAVAILABLE" description="Development message storage limit reached for this ticket."/>
+          </when>
+          <otherwise>
+            <logger level="DEBUG" message="SupportFlow validation passed"/>
+          </otherwise>
+        </choice>
+        <set-variable variableName="message" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;newMessage(vars.ticketId,vars.role,vars.text)]"/>
+        <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;messages&quot;,vars.entry.messages ++ [vars.message])]"/>
+        <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;messageKeys&quot;,vars.entry.messageKeys ++ [{role:vars.role,key:vars.idempotencyKey,response:vars.message}])]"/>
+        <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+        <flow-ref name="sf-save"/>
+        <set-variable variableName="httpStatus" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;201]"/>
+        <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;vars.message]"/>
+      </otherwise>
+    </choice>
+  </flow>
+  <flow name="sf-read">
+    <flow-ref name="sf-context"/>
+    <flow-ref name="sf-existing"/>
+    <set-variable variableName="before" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;unread(vars.entry.messages,vars.role)]"/>
+    <set-variable variableName="entry" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;put(vars.entry,&quot;messages&quot;,acknowledge(vars.entry.messages,vars.role,vars.body.messageIds,ts(now())))]"/>
+    <set-variable variableName="after" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;unread(vars.entry.messages,vars.role)]"/>
+    <set-variable variableName="state" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]"/>
+    <flow-ref name="sf-save"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;{updatedCount:vars.before - vars.after,unreadCount:vars.after}]"/>
+  </flow>
+  <flow name="sf-analytics">
+    <flow-ref name="sf-context"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.role != &quot;agent&quot;]">
+        <raise-error type="SFLOW:FORBIDDEN" description="Only the development agent can access analytics."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <set-variable variableName="zone" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;vars.query.timeZone default &quot;Asia/Kolkata&quot;]"/>
+    <set-variable variableName="window" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;(vars.query.days default 7) as Number]"/>
+    <set-variable variableName="asOf" value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;now()]"/>
+    <choice>
+      <when expression="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/java&#10;---&#10;not (try(() -&gt; vars.asOf &gt;&gt; vars.zone).success)]">
+        <raise-error type="SFLOW:BAD_REQUEST" description="Invalid time zone."/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message="SupportFlow validation passed"/>
+      </otherwise>
+    </choice>
+    <flow-ref name="sf-all"/>
+    <set-payload value="#[%dw 2.0&#10;import * from modules::SupportFlow&#10;import try from dw::Runtime&#10;output application/json&#10;---&#10;analytics(vars.rows,vars.window,vars.zone,vars.asOf)]"/>
+  </flow>
+  <!-- Phase 12B: internal, loopback-only bridge. All state writes run through supportflow-main. -->
+  <sub-flow name="sf12-internal">
+    <flow-ref name="sf-context"/>
+    <choice>
+      <when expression='#[vars.role != "agent"]'><raise-error type="SFLOW:FORBIDDEN" description="Agent access required."/></when>
+      <when expression='#[((Mule::p("SF_PHASE12_ENABLED") default "false") as String) != "true"]'><raise-error type="SFLOW:UNAVAILABLE" description="Live messaging is disabled."/></when>
+      <otherwise><logger level="DEBUG" message="Internal messaging authorized"/></otherwise>
+    </choice>
+    <choice>
+      <when expression='#[vars.body.action == "tick"]'><flow-ref name="sf12-dispatch"/></when>
+      <when expression='#[vars.body.action == "status" or vars.body.action == "report"]'><flow-ref name="sf12-result"/></when>
+      <when expression='#[vars.body.action == "sla"]'><flow-ref name="sf12-sla"/></when>
+      <otherwise><raise-error type="SFLOW:BAD_REQUEST" description="Unknown messaging action."/></otherwise>
+    </choice>
+  </sub-flow>
+  <sub-flow name="sf12-dispatch">
+    <set-variable variableName="entry" value='#[output application/java --- (vars.state.entries filter ((e) -> sizeOf((e.outbox default []) filter ($.state == "pending")) > 0))[0] default null]'/>
+    <choice>
+      <when expression='#[vars.entry == null]'><set-payload value='#[output application/json --- {status:"IDLE"}]'/></when>
+      <otherwise>
+        <set-variable variableName="job" value='#[output application/java --- (vars.entry.outbox filter ($.state == "pending"))[0]]'/>
+        <http:request config-ref="SupportFlow_Phase12_Bridge" method="POST" path="/phase12/live/publish" responseTimeout="5000" followRedirects="false" target="bridgeReply" targetValue='#[output application/java --- payload]'>
+          <http:body><![CDATA[#[output application/json --- {jobId:vars.job.jobId,ticketId:vars.job.ticketId,kind:vars.job.kind}]]]></http:body>
+          <http:headers><![CDATA[#[{"Authorization":"Bearer " ++ Mule::p("SF_DEV_AGENT_TOKEN"),"Content-Type":"application/json","Accept":"application/json"}]]]></http:headers>
+        </http:request>
+        <choice>
+          <when expression='#[vars.bridgeReply.status != "QUEUED" or vars.bridgeReply.jobId != vars.job.jobId]'><raise-error type="SFLOW:UNAVAILABLE" description="Message publication not confirmed."/></when>
+          <otherwise><logger level="INFO" message='#["SUPPORTFLOW LIVE QUEUED " ++ vars.job.jobId]'/></otherwise>
+        </choice>
+        <set-variable variableName="entry" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;sf12Record(vars.entry,vars.job.jobId,"queued")]'/>
+        <set-variable variableName="state" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]'/>
+        <flow-ref name="sf-save"/>
+        <set-payload value='#[output application/json --- {status:"QUEUED",jobId:vars.job.jobId,ticketId:vars.job.ticketId}]'/>
+      </otherwise>
+    </choice>
+  </sub-flow>
+  <sub-flow name="sf12-result">
+    <set-variable variableName="entry" value='#[output application/java --- (vars.state.entries filter ((e) -> e.id == vars.body.ticketId and e.response != null))[0] default null]'/>
+    <set-variable variableName="job" value='#[output application/java --- ((vars.entry.outbox default []) filter ($.jobId == vars.body.jobId))[0] default null]'/>
+    <choice>
+      <when expression='#[vars.job == null]'><raise-error type="SFLOW:NOT_FOUND" description="Notification job not found."/></when>
+      <when expression='#[vars.body.action == "report" and not (["accepted","failed"] contains vars.body.result)]'><raise-error type="SFLOW:BAD_REQUEST" description="Invalid notification result."/></when>
+      <otherwise><logger level="DEBUG" message="Notification job found"/></otherwise>
+    </choice>
+    <choice>
+      <when expression='#[vars.body.action == "report" and not (["accepted","failed"] contains vars.job.state)]'>
+        <set-variable variableName="entry" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;sf12Record(vars.entry,vars.job.jobId,vars.body.result)]'/>
+        <set-variable variableName="state" value='#[%dw 2.0&#10;import * from modules::SupportFlow&#10;output application/java&#10;---&#10;saveEntry(vars.state,vars.entry)]'/>
+        <flow-ref name="sf-save"/>
+        <set-variable variableName="job" value='#[output application/java --- (vars.entry.outbox filter ($.jobId == vars.body.jobId))[0]]'/>
+      </when>
+      <otherwise><logger level="DEBUG" message="Read or replay of notification result"/></otherwise>
+    </choice>
+    <set-payload value='#[output application/json --- {status:vars.job.state,jobId:vars.job.jobId}]'/>
+  </sub-flow>
+  <sub-flow name="sf12-sla">
+    <choice>
+      <when expression='#[((Mule::p("SF_SLA_ENABLED") default "false") as String) == "true"]'>
+        <flow-ref name="sf-all"/>
+        <set-variable variableName="due" value='#[output application/java --- (vars.rows filter ((t) -> (["Open","In Progress"] contains t.status) and (t.resolutionDueAt as DateTime) &lt; now() and sizeOf(vars.state.entries filter ((e) -> e.id == t.id and (e.phase12Eligible default false) and e.pendingStatus == null)) == 1))[0] default null]'/>
+        <choice>
+          <when expression='#[vars.due != null]'>
+            <set-variable variableName="ticketId" value='#[vars.due.id]'/>
+            <set-variable variableName="body" value='#[output application/java --- {status:"Escalated"}]'/>
+            <set-variable variableName="phase12Auto" value='#[true]'/>
+            <flow-ref name="sf-status-core"/>
+            <logger level="INFO" message='#["SUPPORTFLOW SLA ESCALATED " ++ vars.ticketId]'/>
+          </when>
+          <otherwise><set-payload value='#[output application/json --- {status:"IDLE"}]'/></otherwise>
+        </choice>
+      </when>
+      <otherwise><set-payload value='#[output application/json --- {status:"DISABLED"}]'/></otherwise>
+    </choice>
+  </sub-flow>
+</mule>

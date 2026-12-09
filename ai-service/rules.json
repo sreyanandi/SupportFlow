@@ -1,0 +1,119 @@
+{
+  "rules": [
+    {
+      "category": "Security",
+      "department": "Security Team",
+      "keywords": [
+        "hacked",
+        "hacking",
+        "fraud",
+        "fraudulent",
+        "unauthorized",
+        "unauthorised",
+        "security breach",
+        "data breach",
+        "stolen account",
+        "suspicious activity"
+      ]
+    },
+    {
+      "category": "Billing",
+      "department": "Billing Team",
+      "keywords": [
+        "payment",
+        "refund",
+        "charged",
+        "billing",
+        "invoice",
+        "subscription",
+        "transaction",
+        "overcharged",
+        "duplicate charge",
+        "deducted"
+      ]
+    },
+    {
+      "category": "Account",
+      "department": "Account Support",
+      "keywords": [
+        "login",
+        "log in",
+        "sign in",
+        "password",
+        "account",
+        "registration",
+        "verification",
+        "locked out",
+        "profile",
+        "otp"
+      ]
+    },
+    {
+      "category": "Delivery",
+      "department": "Logistics Team",
+      "keywords": [
+        "delivery",
+        "delivered",
+        "order",
+        "shipment",
+        "tracking",
+        "courier",
+        "package",
+        "parcel",
+        "not arrived"
+      ]
+    },
+    {
+      "category": "Technical",
+      "department": "Technical Support",
+      "keywords": [
+        "error",
+        "crash",
+        "crashing",
+        "bug",
+        "website",
+        "application",
+        "app",
+        "server",
+        "technical",
+        "not working",
+        "loading",
+        "slow",
+        "broken"
+      ]
+    }
+  ],
+  "criticalWords": [
+    "hacked",
+    "fraud",
+    "fraudulent",
+    "security breach",
+    "data breach",
+    "unauthorized transaction",
+    "unauthorised transaction",
+    "system outage",
+    "server down",
+    "stolen account"
+  ],
+  "highWords": [
+    "urgent",
+    "urgently",
+    "immediately",
+    "as soon as possible",
+    "cannot",
+    "unable",
+    "charged twice",
+    "not working",
+    "crash",
+    "crashing",
+    "blocked",
+    "locked out",
+    "failed"
+  ],
+  "targets": {
+    "Critical": 2,
+    "High": 8,
+    "Medium": 24,
+    "Low": 48
+  }
+}
