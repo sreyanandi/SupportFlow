@@ -43,5 +43,5 @@ Real Salesforce Case creation, escalation, ML-assisted classification, JMS publi
 ## Security and data
 Never commit service account JSON, OAuth client secrets, development tokens, private SMTP credentials, real ticket data, database files, backups or logs. Use a secret manager for deployments, scoped identities and separate test/production environments. Report vulnerabilities privately. Review licenses for fonts/assets and dependencies before publishing.
 
-## Phase 18 release process
+## Release process
 See PORTFOLIO.md for the CI build and manual Hosting deployment. The earlier staff/ownership uncertainty above was superseded by a later local read-only acceptance run (21 checks passed). Full live browser workflow, automatic SLA, recovery and production readiness remain unconfirmed.
